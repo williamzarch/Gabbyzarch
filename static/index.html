@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>bigwilliam AI Unified Terminal</title>
+  <title>BIGWILLIAM AI Unified Terminal</title>
   <style>
     :root {
       --bg: #070913;
@@ -65,57 +65,14 @@
       align-items: center;
       gap: 12px;
       letter-spacing: -0.5px;
-    }
-    
-    .brand .dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      box-shadow: 0 0 10px var(--accent);
-      animation: pulse-glow 2s infinite;
-    }
-
-    @keyframes pulse-glow {
-      0% { box-shadow: 0 0 6px var(--accent); }
-      50% { box-shadow: 0 0 12px var(--accent-2); }
-      100% { box-shadow: 0 0 6px var(--accent); }
+      color: #ffffff;
+      text-transform: uppercase; /* Ensures BIGWILLIAM is always in capital letters */
     }
 
     .sub {
       color: var(--muted);
       font-size: 13px;
       margin-top: 4px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      color: var(--accent-2);
-      padding: 4px 10px;
-      border-radius: 99px;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .badge .pulsing-dot {
-      width: 6px;
-      height: 6px;
-      background: var(--accent-2);
-      border-radius: 99px;
-      box-shadow: 0 0 6px var(--accent-2);
-      animation: pulse-dot 1.5s infinite;
-    }
-
-    @keyframes pulse-dot {
-      0% { transform: scale(0.8); opacity: 0.5; }
-      50% { transform: scale(1.2); opacity: 1; }
-      100% { transform: scale(0.8); opacity: 0.5; }
     }
 
     .chat-log {
@@ -272,24 +229,20 @@
   <!-- Clean, Unified Single Panel Layout -->
   <div class="terminal-container">
     
-    <!-- Top Header -->
+    <!-- Top Header (No dot, No green badge, App name in all-caps) -->
     <header class="chat-head">
       <div class="chat-head-info">
-        <div class="brand"><span class="dot"></span><span id="appTitle">bigwilliam</span></div>
+        <div class="brand"><span id="appTitle">BIGWILLIAM</span></div>
         <div class="sub">Unified Autonomous Intelligence System</div>
-      </div>
-      <div class="badge">
-        <span class="pulsing-dot"></span>
-        <span>bigwilliam • Active</span>
       </div>
     </header>
     
-    <!-- Central Chat Log (loads first thread immediately) -->
+    <!-- Central Chat Log -->
     <div class="chat-log" id="chatLog"></div>
     
     <!-- Bottom Message Input Composer -->
     <div class="composer">
-      <textarea id="message" placeholder="Ask bigwilliam to research, draw images, calculate, scrape web pages, or solve any task... (Ctrl+Enter to send)"></textarea>
+      <textarea id="message" placeholder="Ask BIGWILLIAM to research, draw images, calculate, scrape web pages, or solve any task... (Ctrl+Enter to send)"></textarea>
       <div class="btns">
         <div class="status" id="configStatus">Initializing unified machine…</div>
         <button onclick="sendMessage()">Send Command</button>
@@ -389,10 +342,10 @@ async function renderMessages(threadId) {
   log.innerHTML = '';
   
   if (!threadId) {
-    // Initial friendly instructions for bigwilliam AI
+    // Initial friendly instructions for BIGWILLIAM AI
     log.innerHTML = `
       <div class="msg-container assistant">
-        <div class="msg-author">bigwilliam (Unified Intelligence)</div>
+        <div class="msg-author">BIGWILLIAM (Unified Intelligence)</div>
         <div class="msg assistant">
           Hello <strong>bigwilliam</strong>!
           <br><br>
@@ -416,7 +369,7 @@ async function renderMessages(threadId) {
   const messages = await api(`/api/threads/${threadId}/messages`);
   messages.forEach(m => {
     const isUser = m.role === 'user';
-    const author = isUser ? 'bigwilliam (User)' : 'bigwilliam (AI)';
+    const author = isUser ? 'bigwilliam (User)' : 'BIGWILLIAM (AI)';
     log.insertAdjacentHTML('beforeend', `
       <div class="msg-container ${m.role}">
         <div class="msg-author">${author}</div>
@@ -429,8 +382,8 @@ async function renderMessages(threadId) {
 
 async function loadConfig() {
   config = await api('/api/config');
-  document.getElementById('appTitle').textContent = config.title;
-  document.title = config.title + " AI Terminal";
+  document.getElementById('appTitle').textContent = "BIGWILLIAM";
+  document.title = "BIGWILLIAM AI Terminal";
   
   document.getElementById('configStatus').textContent = config.model_configured
     ? `Intelligence System Ready • gpt-4o-mini`
@@ -438,19 +391,17 @@ async function loadConfig() {
 }
 
 async function setupUnifiedSession() {
-  // 1. Fetch the default master agent (bigwilliam Unified Intelligence, ID: 1)
   const agents = await api('/api/agents');
   const masterAgent = agents.find(a => a.id === 1) || agents[0];
   currentAgentId = masterAgent.id;
   
-  // 2. Fetch or create a default conversation thread for this master agent
   const threads = await api('/api/threads');
   const activeThread = threads.find(t => t.agent_id === currentAgentId);
   
   if (activeThread) {
     currentThreadId = activeThread.id;
   } else {
-    currentThreadId = null; // will be created automatically on first message
+    currentThreadId = null;
   }
   
   await renderMessages(currentThreadId);
@@ -462,7 +413,6 @@ async function sendMessage() {
   if (!message || !currentAgentId) return;
   const log = document.getElementById('chatLog');
   
-  // Render user query immediately
   log.insertAdjacentHTML('beforeend', `
     <div class="msg-container user">
       <div class="msg-author">bigwilliam (User)</div>
@@ -470,10 +420,9 @@ async function sendMessage() {
     </div>
   `);
   
-  // Render autonomous executing indicator
   log.insertAdjacentHTML('beforeend', `
     <div class="msg-container assistant" id="thinking">
-      <div class="msg-author">bigwilliam (AI)</div>
+      <div class="msg-author">BIGWILLIAM (AI)</div>
       <div class="msg assistant" style="color: var(--accent-2); font-weight: 500;">
         <span style="display: inline-flex; align-items: center; gap: 8px;">
           <svg class="animate-spin" style="width: 14px; height: 14px; color: var(--accent-2);" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -496,7 +445,7 @@ async function sendMessage() {
     currentThreadId = result.thread_id;
     document.getElementById('thinking').outerHTML = `
       <div class="msg-container assistant">
-        <div class="msg-author">bigwilliam (AI)</div>
+        <div class="msg-author">BIGWILLIAM (AI)</div>
         <div class="msg assistant">${markdownLite(result.answer)}</div>
       </div>
     `;
@@ -504,7 +453,7 @@ async function sendMessage() {
   } catch (e) {
     document.getElementById('thinking').outerHTML = `
       <div class="msg-container assistant">
-        <div class="msg-author">bigwilliam (AI)</div>
+        <div class="msg-author">BIGWILLIAM (AI)</div>
         <div class="msg assistant" style="background: rgba(244,63,94,0.1); border-color: rgba(244,63,94,0.3); color: #fda4af;">
           <strong>Error:</strong> ${escapeHtml(e.message)}
         </div>
