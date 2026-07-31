@@ -272,7 +272,9 @@
       border-bottom-left-radius: 4px;
     }
 
-    /* Composer */
+    /* ================================================================= */
+    /* ⌨️ Unified Composer with Embedded Send Arrow (ChatGPT & Grok Style) */
+    /* ================================================================= */
     .composer-container {
       width: 100%;
       max-width: 900px;
@@ -284,10 +286,17 @@
     .composer {
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 14px;
+      padding: 12px 14px;
       background: rgba(13, 20, 38, 0.5);
       backdrop-filter: blur(12px);
       box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      width: 100%;
     }
 
     textarea {
@@ -298,8 +307,40 @@
       font-family: inherit;
       font-size: 14px;
       outline: none;
-      min-height: 50px;
-      resize: vertical;
+      min-height: 52px;
+      height: 52px;
+      resize: none;
+      padding-right: 54px; /* Space to prevent text from overlapping the send arrow button */
+    }
+
+    /* Embedded Send Arrow Button */
+    .send-arrow-btn {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+      color: #ffffff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 8px rgba(139, 92, 246, 0.4);
+      padding: 0;
+    }
+
+    .send-arrow-btn:hover {
+      transform: scale(1.05);
+      background: #9b7bfd;
+      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.6);
+    }
+
+    .send-arrow-btn:active {
+      transform: scale(0.95);
     }
 
     .composer-actions {
@@ -308,28 +349,7 @@
       align-items: center;
       margin-top: 10px;
       border-top: 1px solid rgba(255,255,255,0.05);
-      padding-top: 10px;
-    }
-
-    button {
-      background: linear-gradient(135deg, var(--accent), #a78bfa);
-      color: #ffffff;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 22px;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s ease;
-      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
-    }
-
-    button:hover {
-      transform: translateY(-1px);
-      filter: brightness(1.1);
+      padding-top: 8px;
     }
 
     button.secondary {
@@ -339,13 +359,12 @@
       box-shadow: none;
     }
 
-    button.danger {
-      background: var(--danger);
-      box-shadow: none;
+    button.secondary:hover {
+      background: #273549;
     }
 
     /* ================================================================= */
-    /* ⚙️ Custom Instructions / Settings Modal overlay */
+    /* ⚙️ Custom Instructions / Settings Modal */
     /* ================================================================= */
     .modal-overlay {
       position: fixed;
@@ -378,7 +397,7 @@
       color: #fff;
     }
 
-    /* Responsive Mobile Overrides (Match Grok & ChatGPT Mobile Drawers) */
+    /* Responsive Mobile Overrides */
     @media (max-width: 780px) {
       .sidebar {
         position: fixed !important;
@@ -394,7 +413,6 @@
         width: 260px !important;
       }
 
-      /* Sliding Backdrop Mobile Overlay */
       .sidebar-backdrop {
         position: fixed;
         inset: 0;
@@ -462,13 +480,22 @@
     <!-- Chat Log Box -->
     <div class="chat-log" id="chatLog"></div>
     
-    <!-- Bottom Message Input Composer -->
+    <!-- Bottom Message Input Composer (Integrated Send Arrow) -->
     <div class="composer-container">
       <div class="composer">
-        <textarea id="message" placeholder="Ask BIGWILLIAM to research, draw, calculate, or solve tasks... (Ctrl+Enter to send)"></textarea>
+        <div class="input-wrapper">
+          <textarea id="message" placeholder="Ask BIGWILLIAM to research, draw, calculate, or solve tasks..."></textarea>
+          <!-- Styled Tappable Send Arrow Button Inside the Textarea Space -->
+          <button class="send-arrow-btn" onclick="sendMessage()" title="Send Message">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </div>
         <div class="composer-actions">
           <div class="status" id="configStatus">Initializing unified machine…</div>
-          <button onclick="sendMessage()">Send Command</button>
+          <div class="status" style="font-size: 11px; color: var(--muted); font-weight: 500;">Press Enter to Send</div>
         </div>
       </div>
     </div>
@@ -535,11 +562,9 @@ function toggleSidebar() {
   const sidebar = document.getElementById('appSidebar');
   const backdrop = document.getElementById('sidebarBackdrop');
   
-  // On Desktop: Collapse sidebar layout
   if (window.innerWidth > 780) {
     sidebar.classList.toggle('collapsed');
   } else {
-    // On Mobile: Toggle sliding drawer
     sidebar.classList.toggle('show');
     backdrop.classList.toggle('show');
   }
@@ -676,7 +701,7 @@ async function renderMessages(threadId) {
   log.innerHTML = '';
   
   if (!threadId) {
-    // Initial friendly instructions for BIGWILLIAM AI (ChatGPT/Grok Style Welcome!)
+    // Initial friendly instructions for BIGWILLIAM AI
     log.innerHTML = `
       <div class="msg-container assistant">
         <div class="msg-author">BIGWILLIAM (AI Unified Intelligence)</div>
@@ -745,7 +770,6 @@ async function startNewChat() {
   currentThreadId = null;
   await renderMessages(null);
   
-  // Close sliding sidebar drawer on mobile after clicking new chat
   const sidebar = document.getElementById('appSidebar');
   const backdrop = document.getElementById('sidebarBackdrop');
   sidebar.classList.remove('show');
@@ -757,7 +781,6 @@ async function selectThread(id) {
   renderThreads();
   await renderMessages(id);
   
-  // Auto-close sidebar on select on mobile
   const sidebar = document.getElementById('appSidebar');
   const backdrop = document.getElementById('sidebarBackdrop');
   sidebar.classList.remove('show');
@@ -806,7 +829,6 @@ async function sendMessage() {
         <div class="msg assistant">${markdownLite(result.answer)}</div>
       </div>
     `;
-    // Refresh history threads list to include the new/updated thread
     threads = await api('/api/threads');
     renderThreads();
     
@@ -823,8 +845,13 @@ async function sendMessage() {
   }
 }
 
-window.addEventListener('keydown', e => {
-  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') sendMessage();
+// On mobile or desktop, pressing Enter directly sends the message (Ctrl/Cmd+Enter is no longer required!)
+// Shift+Enter inserts a clean newline.
+document.getElementById('message').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault(); // Prevent standard newline insertion
+    sendMessage();
+  }
 });
 
 async function boot() {
