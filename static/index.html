@@ -533,21 +533,21 @@ let editingAgentId = null;
 
 // Exception-free memory-fallback storage wrapper to completely bypass blocked localStorage on some mobile browsers
 const safeStorage = {
-  getItem(key) {
+  getItem: function(key) {
     try {
       return localStorage.getItem(key);
     } catch (e) {
       return this[key] || null;
     }
   },
-  setItem(key, val) {
+  setItem: function(key, val) {
     try {
       localStorage.setItem(key, val);
     } catch (e) {
       this[key] = val;
     }
   },
-  removeItem(key) {
+  removeItem: function(key) {
     try {
       localStorage.removeItem(key);
     } catch (e) {
