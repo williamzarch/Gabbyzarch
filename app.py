@@ -29,7 +29,7 @@ class Settings:
     base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
     default_model = os.getenv("DEFAULT_MODEL", "gpt-4o-mini")
     host = os.getenv("APP_HOST", "0.0.0.0")
-    port = int(os.getenv("APP_PORT", "8000"))
+    port = int(os.getenv("PORT", os.getenv("APP_PORT", "8000")))
     title = os.getenv("APP_TITLE", "bigwilliam")
     admin_token = os.getenv("APP_ADMIN_TOKEN", "")
     access_key = os.getenv("APP_ACCESS_KEY", "")
