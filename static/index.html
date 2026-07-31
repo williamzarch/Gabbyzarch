@@ -134,6 +134,17 @@
       background: transparent;
     }
 
+    /* Mobile Header */
+    .chat-head-mobile {
+      display: none;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(13, 20, 38, 0.95);
+      align-items: center;
+      justify-content: space-between;
+      z-index: 100;
+    }
+
     .chat-head {
       padding: 20px 24px;
       border-bottom: 1px solid var(--border);
@@ -192,7 +203,7 @@
     .msg-container {
       display: flex;
       flex-direction: column;
-      max-width: 80%;
+      max-width: 85%;
     }
 
     .msg-container.user {
@@ -367,18 +378,63 @@
 
     .hidden { display: none; }
 
-    /* Responsive adjustments */
-    @media (max-width: 1180px) {
-      body { grid-template-columns: 280px 1fr; }
-      .panel.right { display: none; }
-    }
+    /* Sliding Drawer Sidebar Mobile Overrides */
     @media (max-width: 780px) {
-      body { grid-template-columns: 1fr; }
-      .panel { display: none; }
+      body {
+        grid-template-columns: 1fr !important;
+      }
+      
+      .panel {
+        position: fixed !important;
+        left: -320px;
+        top: 0;
+        bottom: 0;
+        width: 300px;
+        z-index: 1000;
+        transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 10px 0 30px rgba(0,0,0,0.6);
+        border-right: 1px solid var(--border);
+      }
+      
+      .panel.show {
+        left: 0 !important;
+      }
+      
+      .panel.right {
+        display: none !important;
+      }
+
+      .chat-head-mobile {
+        display: flex !important;
+      }
+
+      .chat-head {
+        border-top: 1px solid var(--border);
+      }
+    }
+
+    /* Sliding Menu Backdrop Overlay */
+    .menu-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 999;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .menu-overlay.show {
+      display: block;
+      opacity: 1;
     }
   </style>
 </head>
 <body>
+
+  <!-- Sidebar Overlay Background (Mobile) -->
+  <div id="sidebarOverlay" class="menu-overlay" onclick="toggleMobileSidebar()"></div>
 
   <!-- Left Sidebar (Agents & Threads) -->
   <aside class="panel">
@@ -403,6 +459,15 @@
 
   <!-- Central Chat Area -->
   <main class="chat-wrap">
+    
+    <!-- Mobile Navigation Bar -->
+    <div class="chat-head-mobile">
+      <button onclick="toggleMobileSidebar()" class="secondary" style="font-size: 13px; font-weight: 700; border-radius: 8px; padding: 8px 14px; background: rgba(255,255,255,0.05);">
+        ☰ Select Agent
+      </button>
+      <div class="brand" style="font-size: 18px;"><span class="dot"></span><span>bigwilliam</span></div>
+    </div>
+
     <div class="chat-head">
       <div class="chat-head-info">
         <div class="title" id="chatAgent" style="font-size: 18px;">Select an agent</div>
@@ -485,6 +550,31 @@ let currentAgentId = null;
 let currentThreadId = null;
 let editingAgentId = null;
 
+// Exception-free memory-fallback storage wrapper to completely bypass blocked localStorage on some mobile browsers
+const safeStorage = {
+  getItem: function(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      return this[key] || null;
+    }
+  },
+  setItem: function(key, val) {
+    try {
+      localStorage.setItem(key, val);
+    } catch (e) {
+      this[key] = val;
+    }
+  },
+  removeItem: function(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch (e) {
+      delete this[key];
+    }
+  }
+};
+
 // Base API execution wrapper
 async function api(path, options = {}) {
   const headers = { 'Content-Type': 'application/json' };
@@ -493,6 +583,13 @@ async function api(path, options = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.detail || 'Request failed');
   return data;
+}
+
+function toggleMobileSidebar() {
+  const panel = document.querySelector('.panel');
+  const overlay = document.getElementById('sidebarOverlay');
+  panel.classList.toggle('show');
+  overlay.classList.toggle('show');
 }
 
 function escapeHtml(text) {
@@ -717,12 +814,24 @@ function selectAgent(id) {
   renderAgents();
   renderThreads();
   renderMessages(null);
+
+  // Auto-close sidebar on select on mobile
+  const panel = document.querySelector('.panel');
+  const overlay = document.getElementById('sidebarOverlay');
+  panel.classList.remove('show');
+  overlay.classList.remove('show');
 }
 
 async function selectThread(id) {
   currentThreadId = id;
   renderThreads();
   await renderMessages(id);
+
+  // Auto-close sidebar on select on mobile
+  const panel = document.querySelector('.panel');
+  const overlay = document.getElementById('sidebarOverlay');
+  panel.classList.remove('show');
+  overlay.classList.remove('show');
 }
 
 async function saveAgent() {
@@ -832,7 +941,6 @@ window.addEventListener('keydown', e => {
 
 async function boot() {
   try {
-    // Lock screen completely disabled. Go straight to the workspace!
     await loadConfig();
     await refreshAgents();
     await refreshThreads();
