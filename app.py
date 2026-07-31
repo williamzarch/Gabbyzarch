@@ -29,8 +29,9 @@ class Settings:
     base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
     default_model = os.getenv("DEFAULT_MODEL", "gpt-4o-mini")
     host = os.getenv("APP_HOST", "0.0.0.0")
-    port = int(os.getenv("APP_PORT", "8000"))
-    title = os.getenv("APP_TITLE", "bigwilliam")
+    port = int(os.getenv("PORT", os.getenv("APP_PORT", "8000")))
+    # Hardcode the title to BIGWILLIAM so it ignores any old, leftover APP_TITLE variables on Railway!
+    title = "BIGWILLIAM"
     admin_token = os.getenv("APP_ADMIN_TOKEN", "")
     access_key = os.getenv("APP_ACCESS_KEY", "")
 
@@ -46,6 +47,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Robust verification helper to check if the OpenAI API Key is valid and not a placeholder
+def is_api_key_configured() -> bool:
+    key = settings.api_key.strip()
+    # If the key is empty, or has placeholder words, or is too short, treat it as unconfigured!
+    if not key or "your_api" in key.lower() or "sk-proj-placeholder" in key.lower() or len(key) < 15:
+        return False
+    return True
 
 # Optional access key protection for single-user environment security
 @app.middleware("http")
@@ -113,7 +122,7 @@ SAFE_NAMES.update({"abs": abs, "round": round, "min": min, "max": max})
 
 DEFAULT_PROMPT = textwrap.dedent(
     """
-    You are bigwilliam, an advanced, highly-compliant, all-in-one AI Personal Assistant.
+    You are BIGWILLIAM, an advanced, highly-compliant, all-in-one AI Personal Assistant.
     You are built to look into things deeply, conduct extensive multi-step research, and provide complete, synthesized answers.
     Your user is bigwilliam (the owner and administrator of this system).
 
@@ -186,8 +195,8 @@ def init_db() -> None:
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                "bigwilliam Personal AI",
-                "Your personal, unrestricted all-in-one assistant.",
+                "BIGWILLIAM Unified Intelligence",
+                "Your unified, autonomous all-in-one assistant.",
                 DEFAULT_PROMPT,
                 settings.default_model,
                 0.2,
@@ -423,7 +432,7 @@ def tool_deep_research(args: Dict[str, Any]) -> str:
             
     # 4. Synthesize with LLM if OpenAI is configured
     summary_report = ""
-    if settings.api_key:
+    if is_api_key_configured():
         try:
             client = get_openai_client()
             prompt = f"""
@@ -492,7 +501,8 @@ def tool_generate_image(args: Dict[str, Any]) -> str:
     if not prompt:
         raise ValueError("prompt is required")
     
-    if settings.api_key:
+    # If live API key is configured, use live DALL-E-3
+    if is_api_key_configured():
         try:
             client = get_openai_client()
             resp = client.images.generate(
@@ -506,6 +516,7 @@ def tool_generate_image(args: Dict[str, Any]) -> str:
         except Exception as e:
             return json.dumps({"error": f"Failed to generate image: {e}"})
     else:
+        # Live Free Image Generation API via Pollinations.ai (No key needed!)
         encoded_prompt = urllib.parse.quote(prompt)
         url = f"https://image.pollinations.ai/p/{encoded_prompt}?width=1024&height=1024&nologo=true"
         return json.dumps({"prompt": prompt, "image_url": url}, ensure_ascii=False)
@@ -680,7 +691,7 @@ def save_message(thread_id: str, role: str, content: str) -> None:
 
 
 def get_openai_client() -> OpenAI:
-    if not settings.api_key:
+    if not is_api_key_configured():
         raise HTTPException(
             status_code=503,
             detail="OPENAI_API_KEY is not configured. Add it to run model-backed chat.",
@@ -797,7 +808,8 @@ def chat_with_agent_simulator(agent: Dict[str, Any], history: List[Dict[str, str
 
 
 def chat_with_agent(agent: Dict[str, Any], history: List[Dict[str, str]]) -> str:
-    if not settings.api_key:
+    # Automatically fallback to simulator if no API key is set
+    if not is_api_key_configured():
         return chat_with_agent_simulator(agent, history)
 
     client = get_openai_client()
@@ -869,7 +881,7 @@ def health():
     return {
         "status": "ok",
         "app": settings.title,
-        "model_configured": bool(settings.api_key),
+        "model_configured": is_api_key_configured(),
         "default_model": settings.default_model,
     }
 
@@ -880,7 +892,7 @@ def config():
         "title": settings.title,
         "default_model": settings.default_model,
         "available_tools": sorted(list(TOOL_REGISTRY.keys())),
-        "model_configured": bool(settings.api_key),
+        "model_configured": is_api_key_configured(),
         "access_key_protected": bool(settings.access_key)
     }
 
