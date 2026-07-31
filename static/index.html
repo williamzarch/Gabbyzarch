@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg: #070913;
-      --panel: #0d1326;
+      --sidebar-bg: #0b0f19;
       --panel-2: #161e38;
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -15,6 +15,7 @@
       --accent-2: #10b981;     /* Emerald Green */
       --danger: #f43f5e;
       --border: #1e293b;
+      --hover: rgba(255, 255, 255, 0.05);
     }
     * { box-sizing: border-box; }
     
@@ -25,8 +26,7 @@
       color: var(--text);
       height: 100vh;
       display: flex;
-      flex-direction: column;
-      align-items: center;
+      flex-direction: row;
       overflow: hidden;
     }
 
@@ -36,52 +36,188 @@
     ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
-    /* Single Panel Centered Layout */
-    .terminal-container {
-      max-width: 900px;
-      width: 100%;
+    /* ================================================================= */
+    /* 🗂️ ChatGPT & Grok Collapsible Left Sidebar Layout */
+    /* ================================================================= */
+    .sidebar {
+      width: 260px;
       height: 100vh;
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      border-left: 1px solid var(--border);
       border-right: 1px solid var(--border);
-      background: rgba(13, 20, 38, 0.2);
-      backdrop-filter: blur(16px);
+      background: var(--sidebar-bg);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 1000;
+    }
+
+    .sidebar.collapsed {
+      transform: translateX(-260px);
+      width: 0;
+      border-right: none;
+    }
+
+    .sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sidebar-brand {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.5px;
+      text-transform: uppercase;
+    }
+
+    /* Sidebar Actions */
+    .new-chat-btn {
+      margin: 16px;
+      background: rgba(139, 92, 246, 0.1);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .new-chat-btn:hover {
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(139, 92, 246, 0.3);
+    }
+
+    .thread-list {
+      flex: 1;
+      padding: 0 12px;
+      overflow-y: auto;
+    }
+
+    .thread-item {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: background 0.2s ease;
+    }
+
+    .thread-item:hover {
+      background: var(--hover);
+    }
+
+    .thread-item.active {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+    }
+
+    .thread-title {
+      font-weight: 600;
+      font-size: 13.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-ellipsis: ellipsis;
+      color: #fff;
+    }
+
+    .thread-time {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .sidebar-footer {
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      background: rgba(11, 15, 25, 0.95);
+    }
+
+    /* ================================================================= */
+    /* 💬 Main Central Chat Area (Grok/ChatGPT Style) */
+    /* ================================================================= */
+    .main-chat {
+      flex: 1;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      position: relative;
     }
 
     .chat-head {
-      padding: 20px 24px;
+      padding: 16px 24px;
       border-bottom: 1px solid var(--border);
-      background: rgba(13, 20, 38, 0.85);
+      background: rgba(7, 9, 19, 0.7);
+      backdrop-filter: blur(12px);
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      align-items: center;
+      z-index: 10;
     }
 
-    .brand {
-      font-size: 24px;
-      font-weight: 800;
+    .chat-head-left {
       display: flex;
       align-items: center;
-      gap: 12px;
-      letter-spacing: -0.5px;
-      color: #ffffff;
-      text-transform: uppercase; /* Ensures BIGWILLIAM is always in capital letters */
+      gap: 14px;
     }
 
-    .sub {
+    /* Standard Toggle Button for Left Sidebar */
+    .sidebar-toggle-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease;
+    }
+
+    .sidebar-toggle-btn:hover {
+      background: var(--hover);
+    }
+
+    .chat-head-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-head-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+      text-transform: uppercase;
+    }
+
+    .chat-head-sub {
+      font-size: 12px;
       color: var(--muted);
-      font-size: 13px;
-      margin-top: 4px;
+      margin-top: 2px;
     }
 
     .chat-log {
       padding: 24px;
       overflow-y: auto;
+      flex: 1;
       display: flex;
       flex-direction: column;
       gap: 20px;
-      background: rgba(0, 0, 0, 0.15);
+      max-width: 900px;
+      width: 100%;
+      margin: 0 auto;
     }
 
     /* Message Bubbles */
@@ -137,48 +273,52 @@
     }
 
     /* Composer */
+    .composer-container {
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 24px 24px;
+      background: var(--bg);
+    }
+
     .composer {
-      padding: 20px 24px;
-      border-top: 1px solid var(--border);
-      background: rgba(7, 9, 19, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      background: rgba(13, 20, 38, 0.5);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
     }
 
     textarea {
       width: 100%;
-      background: #0f152d;
+      background: transparent;
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
+      border: none;
       font-family: inherit;
       font-size: 14px;
       outline: none;
-      min-height: 90px;
+      min-height: 50px;
       resize: vertical;
-      transition: border-color 0.2s ease;
     }
 
-    textarea:focus {
-      border-color: var(--accent);
-    }
-
-    .btns {
+    .composer-actions {
       display: flex;
-      gap: 12px;
-      align-items: center;
-      flex-wrap: wrap;
-      margin-top: 12px;
       justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      padding-top: 10px;
     }
 
     button {
       background: linear-gradient(135deg, var(--accent), #a78bfa);
       color: #ffffff;
       border: none;
-      border-radius: 12px;
-      padding: 12px 28px;
+      border-radius: 10px;
+      padding: 10px 22px;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -189,72 +329,197 @@
 
     button:hover {
       transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(139, 92, 246, 0.4);
       filter: brightness(1.1);
     }
 
-    button:active {
-      transform: translateY(1px);
-    }
-
-    .status {
-      font-size: 13px;
-      color: var(--muted);
-      font-weight: 500;
-    }
-
-    /* Message Rendering Elements */
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(30, 41, 59, 0.5);
+    button.secondary {
+      background: #1e293b;
+      color: var(--text);
       border: 1px solid var(--border);
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
+      box-shadow: none;
     }
 
-    /* Mobile overrides */
-    @media (max-width: 900px) {
-      .terminal-container {
-        border-left: none;
-        border-right: none;
+    button.danger {
+      background: var(--danger);
+      box-shadow: none;
+    }
+
+    /* ================================================================= */
+    /* ⚙️ Custom Instructions / Settings Modal overlay */
+    /* ================================================================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-card {
+      background: var(--sidebar-bg);
+      border: 1px solid var(--border);
+      max-width: 500px;
+      width: 100%;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      border-top: 2px solid var(--accent);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    /* Responsive Mobile Overrides (Match Grok & ChatGPT Mobile Drawers) */
+    @media (max-width: 780px) {
+      .sidebar {
+        position: fixed !important;
+        left: -260px;
+        top: 0;
+        bottom: 0;
+        height: 100vh;
+        z-index: 1500;
+      }
+
+      .sidebar.show {
+        transform: translateX(0) !important;
+        width: 260px !important;
+      }
+
+      /* Sliding Backdrop Mobile Overlay */
+      .sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(4px);
+        z-index: 1400;
+        display: none;
+      }
+
+      .sidebar-backdrop.show {
+        display: block !important;
       }
     }
+
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
-  <!-- Clean, Unified Single Panel Layout -->
-  <div class="terminal-container">
+  <!-- Mobile/Tablet Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar()"></div>
+
+  <!-- Left Sidebar (Conversations History & Settings) -->
+  <aside class="sidebar" id="appSidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">BIGWILLIAM</div>
+      <button class="sidebar-toggle-btn" onclick="toggleSidebar()" style="padding: 4px 8px; font-size: 16px;">◀</button>
+    </div>
     
-    <!-- Top Header (No dot, No green badge, App name in all-caps) -->
+    <!-- New Chat Trigger -->
+    <button class="new-chat-btn" onclick="startNewChat()">
+      <span>+</span> New Chat
+    </button>
+    
+    <!-- Conversations List -->
+    <div class="thread-list" id="threads"></div>
+    
+    <!-- Sidebar Footer Settings -->
+    <div class="sidebar-footer">
+      <button class="secondary" onclick="openSettingsModal()" style="width: 100%; justify-content: center; gap: 8px;">
+        ⚙️ Settings & Prompt
+      </button>
+    </div>
+  </aside>
+
+  <!-- Central ChatGPT/Grok Chat Panel -->
+  <main class="main-chat">
+    
+    <!-- Chat Head Header -->
     <header class="chat-head">
-      <div class="chat-head-info">
-        <div class="brand"><span id="appTitle">BIGWILLIAM</span></div>
-        <div class="sub">Unified Autonomous Intelligence System</div>
+      <div class="chat-head-left">
+        <!-- Sidebar Hamburger Toggle Button -->
+        <button class="sidebar-toggle-btn" onclick="toggleSidebar()">☰</button>
+        <div class="chat-head-info">
+          <div class="chat-head-title" id="chatAgent">BIGWILLIAM</div>
+          <div class="chat-head-sub" id="chatMeta">Autonomous Unified System</div>
+        </div>
+      </div>
+      <div class="badge">
+        <span class="pulsing-dot"></span>
+        <span>Active</span>
       </div>
     </header>
     
-    <!-- Central Chat Log -->
+    <!-- Chat Log Box -->
     <div class="chat-log" id="chatLog"></div>
     
     <!-- Bottom Message Input Composer -->
-    <div class="composer">
-      <textarea id="message" placeholder="Ask BIGWILLIAM to research, draw images, calculate, scrape web pages, or solve any task... (Ctrl+Enter to send)"></textarea>
-      <div class="btns">
-        <div class="status" id="configStatus">Initializing unified machine…</div>
-        <button onclick="sendMessage()">Send Command</button>
+    <div class="composer-container">
+      <div class="composer">
+        <textarea id="message" placeholder="Ask BIGWILLIAM to research, draw, calculate, or solve tasks... (Ctrl+Enter to send)"></textarea>
+        <div class="composer-actions">
+          <div class="status" id="configStatus">Initializing unified machine…</div>
+          <button onclick="sendMessage()">Send Command</button>
+        </div>
       </div>
     </div>
+  </main>
 
+  <!-- Settings & Custom Instructions Modal (ChatGPT Style!) -->
+  <div id="settingsModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-title">Custom Instructions & Brain</div>
+      <p class="sub" style="margin-bottom: 20px;">Configure the model engine, creativity parameters, and system prompts of your BIGWILLIAM terminal.</p>
+      
+      <label>Model Engine Brain</label>
+      <select id="agentModel" style="margin-bottom: 12px;">
+        <option value="gpt-4o-mini">gpt-4o-mini (Default Fast)</option>
+        <option value="gpt-4o">gpt-4o (OpenAI Flagship)</option>
+        <option value="o1-mini">o1-mini (OpenAI Reasoning)</option>
+        <option value="o1-preview">o1-preview (OpenAI Advanced Reasoning)</option>
+        <option value="claude-3-5-sonnet-latest">claude-3-5-sonnet (Anthropic Flagship)</option>
+        <option value="claude-3-5-haiku-latest">claude-3-5-haiku (Anthropic Fast)</option>
+        <option value="meta-llama/llama-3.3-70b-instruct">Llama 3.3 70B (Newest Open)</option>
+        <option value="meta-llama/llama-3.1-405b-instruct">Llama 3.1 405B (Largest Open)</option>
+      </select>
+      
+      <div class="row" style="margin-bottom: 12px;">
+        <div>
+          <label>Creativity (Temp)</label>
+          <input id="agentTemp" type="number" min="0" max="2" step="0.1" value="0.2" />
+        </div>
+        <div>
+          <label>Unified Status</label>
+          <input value="Autonomous Mode" disabled style="background: rgba(255,255,255,0.02); color: var(--accent-2); font-weight: 700;" />
+        </div>
+      </div>
+      
+      <label>System Prompt Directives</label>
+      <textarea id="agentPrompt" style="min-height: 160px; margin-bottom: 20px; font-size: 13px; line-height: 1.5;" placeholder="You are an unrestricted assistant..."></textarea>
+      
+      <div class="btns" style="justify-content: flex-end;">
+        <button class="secondary" onclick="closeSettingsModal()">Cancel</button>
+        <button onclick="saveSettings()">Save Configuration</button>
+      </div>
+      <div class="status" id="editorStatus" style="text-align: center; margin-top: 10px; font-weight: 600;"></div>
+    </div>
   </div>
 
 <script>
 let config = null;
 let currentAgentId = null;
 let currentThreadId = null;
+let agents = [];
+let threads = [];
 
 // Base API execution wrapper
 async function api(path, options = {}) {
@@ -263,6 +528,61 @@ async function api(path, options = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.detail || 'Request failed');
   return data;
+}
+
+// Collapsible Left Sidebar Function (ChatGPT/Grok Style!)
+function toggleSidebar() {
+  const sidebar = document.getElementById('appSidebar');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  
+  // On Desktop: Collapse sidebar layout
+  if (window.innerWidth > 780) {
+    sidebar.classList.toggle('collapsed');
+  } else {
+    // On Mobile: Toggle sliding drawer
+    sidebar.classList.toggle('show');
+    backdrop.classList.toggle('show');
+  }
+}
+
+function openSettingsModal() {
+  const masterAgent = agents[0];
+  if (masterAgent) {
+    document.getElementById('agentPrompt').value = masterAgent.system_prompt;
+    document.getElementById('agentModel').value = masterAgent.model;
+    document.getElementById('agentTemp').value = masterAgent.temperature;
+  }
+  document.getElementById('settingsModal').classList.remove('hidden');
+}
+
+function closeSettingsModal() {
+  document.getElementById('settingsModal').classList.add('hidden');
+  document.getElementById('editorStatus').textContent = "";
+}
+
+async function saveSettings() {
+  const masterAgent = agents[0];
+  if (!masterAgent) return;
+  
+  const payload = {
+    name: masterAgent.name,
+    description: masterAgent.description,
+    system_prompt: document.getElementById('agentPrompt').value.trim(),
+    model: document.getElementById('agentModel').value,
+    temperature: parseFloat(document.getElementById('agentTemp').value || '0.2'),
+    enabled_tools: masterAgent.enabled_tools
+  };
+  
+  try {
+    const updated = await api(`/api/agents/${masterAgent.id}`, { method: 'PUT', body: JSON.stringify(payload) });
+    document.getElementById('editorStatus').textContent = "Configuration saved successfully!";
+    setTimeout(() => {
+      closeSettingsModal();
+      boot();
+    }, 1000);
+  } catch (e) {
+    document.getElementById('editorStatus').textContent = "Error saving: " + e.message;
+  }
 }
 
 function escapeHtml(text) {
@@ -337,25 +657,39 @@ function markdownLite(text) {
   return html;
 }
 
+function renderThreads() {
+  const wrap = document.getElementById('threads');
+  wrap.innerHTML = '';
+  threads.forEach(thread => {
+    const active = thread.id === currentThreadId ? 'active' : '';
+    wrap.insertAdjacentHTML('beforeend', `
+      <div class="thread-item ${active}" onclick="selectThread('${thread.id}')">
+        <div class="thread-title">${escapeHtml(thread.title || 'Untitled Session')}</div>
+        <div class="thread-time">${new Date(thread.updated_at).toLocaleDateString()}</div>
+      </div>
+    `);
+  });
+}
+
 async function renderMessages(threadId) {
   const log = document.getElementById('chatLog');
   log.innerHTML = '';
   
   if (!threadId) {
-    // Initial friendly instructions for BIGWILLIAM AI
+    // Initial friendly instructions for BIGWILLIAM AI (ChatGPT/Grok Style Welcome!)
     log.innerHTML = `
       <div class="msg-container assistant">
-        <div class="msg-author">BIGWILLIAM (Unified Intelligence)</div>
+        <div class="msg-author">BIGWILLIAM (AI Unified Intelligence)</div>
         <div class="msg assistant">
           Hello <strong>bigwilliam</strong>!
           <br><br>
-          I am your <strong>Unified Autonomous AI Terminal</strong>. There is no need to select agents or configure sidebars—I have been built with <strong>all tools pre-loaded and integrated into my machine brain</strong>.
+          I am your <strong>Unified Autonomous AI Terminal</strong>, fully loaded and styled identical to premium systems like ChatGPT and Grok.
           <br><br>
-          Based on whatever task you type below, I will <strong>automatically and autonomously choose the correct tool</strong> to execute it on my own:
+          Based on whatever task you type below, I will <strong>automatically and autonomously choose the correct cognitive tool</strong> to execute it on my own:
           <br><br>
           <ul>
             <li><strong>Want an image?</strong> Just say <em>"Draw a futuristic city"</em> (Auto-selects Pollinations AI art engine!).</li>
-            <li><strong>Want deep, multi-perspective search?</strong> Just say <em>"Deep research on the latest advances in nuclear fusion"</em> (Auto-selects the Genspark-style crawler, fetches full pages, and compiles tables!).</li>
+            <li><strong>Want deep, multi-perspective search?</strong> Just say <em>"Deep research on the latest advances in nuclear fusion"</em> (Auto-scrapes multiple pages, and compiles tables!).</li>
             <li><strong>Want live online facts?</strong> Just say <em>"Search web for latest OpenAI updates"</em> (Auto-selects DuckDuckGo search!).</li>
             <li><strong>Want math?</strong> Just say <em>"Calculate (125 * 30) + 1500"</em> (Auto-selects Python calculator!).</li>
           </ul>
@@ -382,29 +716,52 @@ async function renderMessages(threadId) {
 
 async function loadConfig() {
   config = await api('/api/config');
-  document.getElementById('appTitle').textContent = "BIGWILLIAM";
-  document.title = "BIGWILLIAM AI Terminal";
+  document.getElementById('chatAgent').textContent = config.title;
+  document.title = config.title + " AI Terminal";
   
   document.getElementById('configStatus').textContent = config.model_configured
-    ? `Intelligence System Ready • gpt-4o-mini`
+    ? `System Ready • ${config.default_model}`
     : 'System Active • Simulator Mode';
 }
 
 async function setupUnifiedSession() {
-  const agents = await api('/api/agents');
-  const masterAgent = agents.find(a => a.id === 1) || agents[0];
+  agents = await api('/api/agents');
+  const masterAgent = agents[0];
   currentAgentId = masterAgent.id;
   
-  const threads = await api('/api/threads');
-  const activeThread = threads.find(t => t.agent_id === currentAgentId);
+  threads = await api('/api/threads');
+  renderThreads();
   
-  if (activeThread) {
-    currentThreadId = activeThread.id;
+  if (threads.length > 0) {
+    currentThreadId = threads[0].id;
   } else {
     currentThreadId = null;
   }
   
   await renderMessages(currentThreadId);
+}
+
+async function startNewChat() {
+  currentThreadId = null;
+  await renderMessages(null);
+  
+  // Close sliding sidebar drawer on mobile after clicking new chat
+  const sidebar = document.getElementById('appSidebar');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  sidebar.classList.remove('show');
+  backdrop.classList.remove('show');
+}
+
+async function selectThread(id) {
+  currentThreadId = id;
+  renderThreads();
+  await renderMessages(id);
+  
+  // Auto-close sidebar on select on mobile
+  const sidebar = document.getElementById('appSidebar');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  sidebar.classList.remove('show');
+  backdrop.classList.remove('show');
 }
 
 async function sendMessage() {
@@ -429,7 +786,7 @@ async function sendMessage() {
             <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" style="opacity: 0.2;"></circle>
             <path d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" fill="currentColor"></path>
           </svg>
-          Analyzing query & autonomously selecting correct cognitive tools…
+          Analyzing query & autonomously executing cognitive tools…
         </span>
       </div>
     </div>
@@ -449,6 +806,10 @@ async function sendMessage() {
         <div class="msg assistant">${markdownLite(result.answer)}</div>
       </div>
     `;
+    // Refresh history threads list to include the new/updated thread
+    threads = await api('/api/threads');
+    renderThreads();
+    
     log.scrollTop = log.scrollHeight;
   } catch (e) {
     document.getElementById('thinking').outerHTML = `
