@@ -531,10 +531,35 @@ let currentAgentId = null;
 let currentThreadId = null;
 let editingAgentId = null;
 
+// Exception-free memory-fallback storage wrapper to completely bypass blocked localStorage on some mobile browsers
+const safeStorage = {
+  getItem(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      return this[key] || null;
+    }
+  },
+  setItem(key, val) {
+    try {
+      localStorage.setItem(key, val);
+    } catch (e) {
+      this[key] = val;
+    }
+  },
+  removeItem(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch (e) {
+      delete this[key];
+    }
+  }
+};
+
 // Base API execution wrapper with dynamic Access Key auth support
 async function api(path, options = {}) {
   const headers = { 'Content-Type': 'application/json' };
-  const key = localStorage.getItem('bw_access_key');
+  const key = safeStorage.getItem('bw_access_key');
   if (key) {
     headers['x-access-key'] = key;
   }
@@ -542,7 +567,7 @@ async function api(path, options = {}) {
   const res = await fetch(path, { headers, ...options });
   
   if (res.status === 401) {
-    localStorage.removeItem('bw_access_key');
+    safeStorage.removeItem('bw_access_key');
     document.getElementById('authScreen').classList.remove('hidden');
     document.getElementById('authError').textContent = "Unauthorized: Access Key missing or invalid.";
     throw new Error('Access key unauthorized');
@@ -559,7 +584,7 @@ function submitAuthKey() {
     document.getElementById('authError').textContent = "Access key cannot be empty.";
     return;
   }
-  localStorage.setItem('bw_access_key', key);
+  safeStorage.setItem('bw_access_key', key);
   document.getElementById('authError').textContent = "";
   boot();
 }
@@ -907,7 +932,7 @@ async function boot() {
   try {
     const health = await fetch('/api/health').then(r => r.json()).catch(() => ({}));
     const configRes = await fetch('/api/config').then(r => r.json()).catch(() => ({}));
-    if (configRes.access_key_protected && !localStorage.getItem('bw_access_key')) {
+    if (configRes.access_key_protected && !safeStorage.getItem('bw_access_key')) {
       document.getElementById('authScreen').classList.remove('hidden');
       return;
     }
