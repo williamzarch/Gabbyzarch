@@ -491,7 +491,16 @@
         <div class="row">
           <div>
             <label>Model Engine</label>
-            <input id="agentModel" placeholder="gpt-4o-mini" />
+            <select id="agentModel">
+              <option value="gpt-4o-mini">gpt-4o-mini (Default Fast)</option>
+              <option value="gpt-4o">gpt-4o (OpenAI Flagship)</option>
+              <option value="o1-mini">o1-mini (OpenAI Reasoning)</option>
+              <option value="o1-preview">o1-preview (OpenAI Advanced Reasoning)</option>
+              <option value="claude-3-5-sonnet-latest">claude-3-5-sonnet (Anthropic Flagship)</option>
+              <option value="claude-3-5-haiku-latest">claude-3-5-haiku (Anthropic Fast)</option>
+              <option value="meta-llama/llama-3.3-70b-instruct">Llama 3.3 70B (Newest Open)</option>
+              <option value="meta-llama/llama-3.1-405b-instruct">Llama 3.1 405B (Largest Open)</option>
+            </select>
           </div>
           <div>
             <label>Creativity (Temp)</label>
@@ -533,7 +542,6 @@ async function api(path, options = {}) {
   const res = await fetch(path, { headers, ...options });
   
   if (res.status === 401) {
-    // Session unauthorized, trigger Access Key screen
     localStorage.removeItem('bw_access_key');
     document.getElementById('authScreen').classList.remove('hidden');
     document.getElementById('authError').textContent = "Unauthorized: Access Key missing or invalid.";
@@ -597,7 +605,6 @@ function markdownLite(text) {
   html = html.replace(/^\s*[-*]\s+(.*?)$/gm, '<li style="margin-left: 18px; margin-bottom: 6px; line-height: 1.5;">$1</li>');
   
   // 9. Simple table formatting
-  // Look for sequences of | cell | cell |
   let lines = html.split('\n');
   let insideTable = false;
   for (let i = 0; i < lines.length; i++) {
@@ -605,7 +612,7 @@ function markdownLite(text) {
       let parts = lines[i].split('|').slice(1, -1).map(cell => cell.trim());
       let tag = (i > 0 && lines[i-1].includes('---')) || lines[i].includes('---') ? 'td' : 'th';
       if (lines[i].includes('---')) {
-        lines[i] = ''; // skip divider row
+        lines[i] = '';
         continue;
       }
       let rowHtml = `<tr style="border-bottom: 1px solid var(--border);">${parts.map(p => `<${tag} style="padding: 10px; text-align: left; font-weight: ${tag==='th'?'700':'400'};">${p}</${tag}>`).join('')}</tr>`;
@@ -753,7 +760,7 @@ async function loadConfig() {
   document.title = config.title + " AI Terminal";
   
   if (config.access_key_protected) {
-    document.getElementById('authScreen').classList.add('hidden'); // Access key verified successfully if api() succeeds
+    document.getElementById('authScreen').classList.add('hidden');
   }
   
   document.getElementById('configStatus').textContent = config.model_configured
@@ -796,7 +803,7 @@ async function saveAgent() {
     name: document.getElementById('agentName').value.trim(),
     description: document.getElementById('agentDescription').value.trim(),
     system_prompt: document.getElementById('agentPrompt').value.trim(),
-    model: document.getElementById('agentModel').value.trim(),
+    model: document.getElementById('agentModel').value,
     temperature: parseFloat(document.getElementById('agentTemp').value || '0.2'),
     enabled_tools: getSelectedTools(),
   };
@@ -842,7 +849,6 @@ async function sendMessage() {
   if (!message || !currentAgentId) return;
   const log = document.getElementById('chatLog');
   
-  // Render user message immediately
   log.insertAdjacentHTML('beforeend', `
     <div class="msg-container user">
       <div class="msg-author">bigwilliam (User)</div>
@@ -850,7 +856,6 @@ async function sendMessage() {
     </div>
   `);
   
-  // Render thinking indicator
   log.insertAdjacentHTML('beforeend', `
     <div class="msg-container assistant" id="thinking">
       <div class="msg-author">bigwilliam (AI)</div>
@@ -901,8 +906,6 @@ window.addEventListener('keydown', e => {
 async function boot() {
   try {
     const health = await fetch('/api/health').then(r => r.json()).catch(() => ({}));
-    
-    // Check if Access Key lock is needed
     const configRes = await fetch('/api/config').then(r => r.json()).catch(() => ({}));
     if (configRes.access_key_protected && !localStorage.getItem('bw_access_key')) {
       document.getElementById('authScreen').classList.remove('hidden');
@@ -921,7 +924,6 @@ async function boot() {
   }
 }
 
-// Start application
 boot();
 </script>
 </body>
