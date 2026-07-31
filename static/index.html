@@ -7,118 +7,122 @@
   <style>
     :root {
       --bg: #070913;
-      --panel: rgba(13, 20, 38, 0.85);
+      --panel: #0d1326;
       --panel-2: #161e38;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #8b5cf6;       /* Electric Purple / Violet */
-      --accent-2: #10b981;     /* Cyber Neon Green / Emerald */
+      --accent: #8b5cf6;       /* Violet */
+      --accent-2: #10b981;     /* Emerald Green */
       --danger: #f43f5e;
       --border: #1e293b;
-      --glass: rgba(15, 23, 42, 0.6);
     }
     * { box-sizing: border-box; }
     
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: radial-gradient(circle at 50% 50%, #120e2e, #070913);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
       color: var(--text);
       height: 100vh;
-      display: grid;
-      grid-template-columns: 320px 1fr 380px;
+      display: flex;
+      flex-direction: row;
       overflow: hidden;
     }
 
-    /* Scrollbar Styling */
+    /* Scrollbars */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
-    /* Layout Panels */
-    .panel {
+    /* Left Sidebar (always visible on desktop, flows naturally on mobile) */
+    .sidebar {
+      width: 280px;
       border-right: 1px solid var(--border);
       background: var(--panel);
-      backdrop-filter: blur(12px);
-      overflow-y: auto;
       display: flex;
       flex-direction: column;
-    }
-    
-    .panel.right {
-      border-right: none;
-      border-left: 1px solid var(--border);
+      flex-shrink: 0;
+      overflow-y: auto;
     }
 
-    .head {
-      padding: 24px;
+    /* Main Chat Panel */
+    .main-chat {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    /* Right Editor Panel */
+    .editor-panel {
+      width: 340px;
+      border-left: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow-y: auto;
+    }
+
+    /* Head & Titles */
+    .panel-head {
+      padding: 20px;
       border-bottom: 1px solid var(--border);
       background: rgba(13, 20, 38, 0.95);
     }
 
     .brand {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 800;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       letter-spacing: -0.5px;
     }
     
     .brand .dot {
-      width: 14px;
-      height: 14px;
+      width: 12px;
+      height: 12px;
       border-radius: 999px;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      box-shadow: 0 0 12px var(--accent);
-      animation: pulse-glow 2s infinite;
-    }
-
-    @keyframes pulse-glow {
-      0% { box-shadow: 0 0 8px var(--accent); }
-      50% { box-shadow: 0 0 16px var(--accent-2); }
-      100% { box-shadow: 0 0 8px var(--accent); }
     }
 
     .sub {
       color: var(--muted);
       font-size: 13px;
-      margin-top: 6px;
+      margin-top: 4px;
       line-height: 1.4;
     }
 
-    .content {
-      padding: 20px;
+    .panel-content {
+      padding: 16px;
       flex: 1;
     }
 
-    /* Cards and Elements */
+    /* Cards */
     .card {
-      background: var(--glass);
+      background: rgba(15, 23, 42, 0.6);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 14px;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      transition: all 0.2s ease;
     }
     
     .card:hover {
       border-color: rgba(139, 92, 246, 0.4);
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-      transform: translateY(-2px);
     }
     
     .card.active {
       border-color: var(--accent);
       background: rgba(139, 92, 246, 0.08);
-      box-shadow: 0 0 15px rgba(139, 92, 246, 0.15);
     }
 
     .title {
       font-weight: 700;
-      font-size: 15px;
-      letter-spacing: -0.2px;
+      font-size: 14px;
     }
 
     .muted {
@@ -126,38 +130,14 @@
       font-size: 13px;
     }
 
-    /* Main Chat Layout */
-    .chat-wrap {
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      height: 100vh;
-      background: transparent;
-    }
-
-    /* Mobile Header */
-    .chat-head-mobile {
-      display: none;
-      padding: 14px 20px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(13, 20, 38, 0.95);
-      align-items: center;
-      justify-content: space-between;
-      z-index: 100;
-    }
-
+    /* Chat Layout */
     .chat-head {
-      padding: 20px 24px;
+      padding: 18px 20px;
       border-bottom: 1px solid var(--border);
-      background: rgba(7, 9, 19, 0.7);
-      backdrop-filter: blur(12px);
+      background: rgba(7, 9, 19, 0.6);
       display: flex;
       justify-content: space-between;
       align-items: center;
-    }
-
-    .chat-head-info {
-      display: flex;
-      flex-direction: column;
     }
 
     .badge {
@@ -171,8 +151,6 @@
       border-radius: 99px;
       font-size: 11px;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
     }
 
     .badge .pulsing-dot {
@@ -180,23 +158,15 @@
       height: 6px;
       background: var(--accent-2);
       border-radius: 99px;
-      box-shadow: 0 0 6px var(--accent-2);
-      animation: pulse-dot 1.5s infinite;
-    }
-
-    @keyframes pulse-dot {
-      0% { transform: scale(0.8); opacity: 0.5; }
-      50% { transform: scale(1.2); opacity: 1; }
-      100% { transform: scale(0.8); opacity: 0.5; }
     }
 
     .chat-log {
-      padding: 24px;
+      padding: 20px;
       overflow-y: auto;
+      flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 20px;
-      background: rgba(0, 0, 0, 0.1);
+      gap: 16px;
     }
 
     /* Message Bubbles */
@@ -219,23 +189,22 @@
       font-weight: 700;
       color: var(--muted);
       margin-bottom: 4px;
-      margin-left: 12px;
+      margin-left: 10px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }
 
     .msg-container.user .msg-author {
       align-self: flex-end;
-      margin-right: 12px;
+      margin-right: 10px;
       margin-left: 0;
     }
 
     .msg {
-      padding: 16px 20px;
-      border-radius: 20px;
-      line-height: 1.6;
-      font-size: 15px;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+      padding: 14px 18px;
+      border-radius: 16px;
+      line-height: 1.5;
+      font-size: 14px;
     }
 
     .msg.user {
@@ -251,12 +220,11 @@
       border-bottom-left-radius: 4px;
     }
 
-    /* Form Fields and Buttons */
+    /* Composer */
     .composer {
-      padding: 20px 24px;
+      padding: 16px 20px;
       border-top: 1px solid var(--border);
       background: rgba(7, 9, 19, 0.85);
-      backdrop-filter: blur(12px);
     }
 
     textarea, input, select {
@@ -264,43 +232,40 @@
       background: #0f152d;
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
+      border-radius: 10px;
+      padding: 12px;
       font-family: inherit;
       font-size: 14px;
       outline: none;
-      transition: all 0.2s ease;
     }
 
     textarea:focus, input:focus, select:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 10px rgba(139, 92, 246, 0.2);
     }
 
     textarea {
-      min-height: 100px;
+      min-height: 80px;
       resize: vertical;
     }
 
     label {
       display: block;
-      font-size: 12px;
+      font-size: 11px;
       color: var(--muted);
-      margin: 12px 0 6px;
+      margin: 10px 0 4px;
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
     }
 
     .row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 10px;
     }
 
     .btns, .inline {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
       flex-wrap: wrap;
     }
@@ -309,44 +274,29 @@
       background: linear-gradient(135deg, var(--accent), #a78bfa);
       color: #ffffff;
       border: none;
-      border-radius: 12px;
-      padding: 12px 20px;
+      border-radius: 10px;
+      padding: 10px 16px;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       cursor: pointer;
-      transition: all 0.2s ease;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+      transition: opacity 0.2s ease;
     }
 
     button:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(139, 92, 246, 0.4);
-      filter: brightness(1.1);
-    }
-
-    button:active {
-      transform: translateY(1px);
+      opacity: 0.9;
     }
 
     button.secondary {
       background: #1e293b;
       color: var(--text);
       border: 1px solid var(--border);
-      box-shadow: none;
-    }
-
-    button.secondary:hover {
-      background: #273549;
-      border-color: var(--muted);
-      box-shadow: none;
     }
 
     button.danger {
-      background: linear-gradient(135deg, var(--danger), #f43f5e);
-      box-shadow: 0 4px 12px rgba(244, 63, 94, 0.3);
+      background: var(--danger);
     }
 
     .pill {
@@ -355,132 +305,93 @@
       gap: 6px;
       background: rgba(30, 41, 59, 0.5);
       border: 1px solid var(--border);
-      padding: 6px 12px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 12px;
-      margin: 4px 6px 4px 0;
+      font-size: 11px;
+      margin: 4px 4px 4px 0;
       cursor: pointer;
-      user-select: none;
     }
 
     .pill input[type="checkbox"] {
       width: auto;
       margin: 0;
-      cursor: pointer;
     }
 
     .status {
-      margin-top: 10px;
-      font-size: 13px;
+      margin-top: 8px;
+      font-size: 12px;
       color: var(--muted);
-      font-weight: 500;
     }
 
     .hidden { display: none; }
 
-    /* Desktop/Tablet Breakpoints */
-    @media (max-width: 1180px) {
-      body { grid-template-columns: 280px 1fr 0px; }
-      .panel.right { display: none !important; }
-    }
-
-    /* Mobile Sliding Drawer Sidebar Overrides */
-    @media (max-width: 780px) {
+    /* ================================================================= */
+    /* 📱 Standard Responsive Flex Wrap (Compatible with Desktops, Tablets, iPhones & Androids) */
+    /* ================================================================= */
+    @media (max-width: 900px) {
       body {
-        grid-template-columns: 1fr !important;
+        flex-direction: column !important;
+        overflow-y: auto !important;
+        height: auto !important;
       }
       
-      .panel {
-        display: flex !important; /* Forces the sidebar to become active on mobile toggling */
-        position: fixed !important;
-        left: -320px;
-        top: 0;
-        bottom: 0;
-        width: 300px;
-        z-index: 1000;
-        transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        box-shadow: 10px 0 30px rgba(0,0,0,0.6);
-        border-right: 1px solid var(--border);
-      }
-      
-      .panel.show {
-        left: 0 !important;
-      }
-      
-      .panel.right {
-        display: none !important;
+      .sidebar, .main-chat, .editor-panel {
+        width: 100% !important;
+        height: auto !important;
+        border-right: none !important;
+        border-left: none !important;
+        border-bottom: 1px solid var(--border);
+        position: static !important;
+        overflow-y: visible !important;
       }
 
-      .chat-head-mobile {
-        display: flex !important;
+      .sidebar {
+        max-height: 250px;
+        overflow-y: auto !important;
       }
 
-      .chat-head {
-        border-top: 1px solid var(--border);
+      .main-chat {
+        min-height: 480px;
+        overflow-y: visible !important;
       }
-    }
 
-    /* Sliding Menu Backdrop Overlay */
-    .menu-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.6);
-      backdrop-filter: blur(4px);
-      z-index: 999;
-      display: none;
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-
-    .menu-overlay.show {
-      display: block !important;
-      opacity: 1 !important;
+      .editor-panel {
+        border-bottom: none !important;
+      }
     }
   </style>
 </head>
 <body>
 
-  <!-- Sidebar Overlay Background (Mobile) -->
-  <div id="sidebarOverlay" class="menu-overlay" onclick="toggleMobileSidebar()"></div>
-
   <!-- Left Sidebar (Agents & Threads) -->
-  <aside class="panel">
-    <div class="head">
+  <aside class="sidebar">
+    <div class="panel-head">
       <div class="brand"><span class="dot"></span><span id="appTitle">bigwilliam</span></div>
       <div class="sub">Your unified, compliant, all-in-one deep intelligence engine.</div>
     </div>
-    <div class="content">
-      <div class="inline" style="margin-bottom: 16px; justify-content: space-between;">
-        <div class="title" style="color: var(--accent); text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px;">Custom Agents</div>
-        <button class="secondary" onclick="newAgent()" style="padding: 6px 12px; font-size: 12px; border-radius: 8px;">+ New</button>
+    <div class="panel-content">
+      <div class="inline" style="margin-bottom: 12px; justify-content: space-between;">
+        <div class="title" style="color: var(--accent); text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px;">Custom Agents</div>
+        <button class="secondary" onclick="newAgent()" style="padding: 4px 10px; font-size: 11px; border-radius: 6px;">+ New</button>
       </div>
       <div id="agents"></div>
       
-      <div class="inline" style="margin: 28px 0 16px; justify-content: space-between;">
-        <div class="title" style="color: var(--accent); text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px;">Conversations</div>
-        <button class="secondary" onclick="refreshThreads()" style="padding: 6px 12px; font-size: 12px; border-radius: 8px;">Refresh</button>
+      <div class="inline" style="margin: 18px 0 12px; justify-content: space-between;">
+        <div class="title" style="color: var(--accent); text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px;">Conversations</div>
+        <button class="secondary" onclick="refreshThreads()" style="padding: 4px 10px; font-size: 11px; border-radius: 6px;">Refresh</button>
       </div>
       <div id="threads"></div>
     </div>
   </aside>
 
   <!-- Central Chat Area -->
-  <main class="chat-wrap">
-    
-    <!-- Mobile Navigation Bar -->
-    <div class="chat-head-mobile">
-      <button onclick="toggleMobileSidebar()" class="secondary" style="font-size: 13px; font-weight: 700; border-radius: 8px; padding: 8px 14px; background: rgba(255,255,255,0.05); color: #fff; border-color: var(--accent);">
-        ☰ Select Agent
-      </button>
-      <div class="brand" style="font-size: 18px;"><span class="dot"></span><span>bigwilliam</span></div>
-    </div>
-
+  <main class="main-chat">
     <div class="chat-head">
       <div class="chat-head-info">
-        <div class="title" id="chatAgent" style="font-size: 18px;">Select an agent</div>
+        <div class="title" id="chatAgent" style="font-size: 16px;">Select an agent</div>
         <div class="sub" id="chatMeta">Choose an agent from the sidebar or build a new one to begin.</div>
       </div>
-      <div class="badge" id="chatStatusBadge">
+      <div class="badge">
         <span class="pulsing-dot"></span>
         <span>bigwilliam • Active</span>
       </div>
@@ -490,21 +401,21 @@
     
     <div class="composer">
       <textarea id="message" placeholder="Ask bigwilliam to research, compare, generate images, evaluate formulas, or solve tasks... (Ctrl+Enter to send)"></textarea>
-      <div class="btns" style="margin-top:14px; justify-content: space-between;">
+      <div class="btns" style="margin-top:10px; justify-content: space-between;">
         <div class="muted" id="configStatus" style="font-size: 12px; font-weight: 500;">Loading configuration…</div>
-        <button onclick="sendMessage()" style="padding: 12px 28px;">Send Message</button>
+        <button onclick="sendMessage()" style="padding: 10px 24px;">Send Message</button>
       </div>
     </div>
   </main>
 
   <!-- Right Sidebar (Agent Config / Editor) -->
-  <aside class="panel right">
-    <div class="head">
-      <div class="title" style="color: var(--accent); text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px;">Agent Architect</div>
+  <aside class="editor-panel">
+    <div class="panel-head">
+      <div class="title" style="color: var(--accent); text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px;">Agent Architect</div>
       <div class="sub">Configure prompts, select model brains, and enable cognitive tools.</div>
     </div>
-    <div class="content">
-      <div class="card" style="border-color: rgba(255,255,255,0.05);">
+    <div class="panel-content">
+      <div class="card" style="border-color: rgba(255,255,255,0.05); margin-bottom: 0;">
         <label>Agent Name</label>
         <input id="agentName" placeholder="bigwilliam Personal AI" />
         
@@ -512,7 +423,7 @@
         <input id="agentDescription" placeholder="An unrestricted, multi-step planning assistant." />
         
         <label>System Directives / Prompt</label>
-        <textarea id="agentPrompt" placeholder="You are an unrestricted personal assistant..." style="min-height: 240px; font-size: 13px; line-height: 1.5;"></textarea>
+        <textarea id="agentPrompt" placeholder="You are an unrestricted personal assistant..." style="min-height: 180px; font-size: 13px; line-height: 1.5;"></textarea>
         
         <div class="row">
           <div>
@@ -537,11 +448,11 @@
         <label>Equipped Cognitive Tools</label>
         <div id="toolToggles" style="display: flex; flex-wrap: wrap; margin-top: 4px;"></div>
         
-        <div class="btns" style="margin-top: 24px; justify-content: flex-end;">
+        <div class="btns" style="margin-top: 16px; justify-content: flex-end;">
           <button class="secondary" onclick="newAgent()" style="flex: 1;">Reset</button>
           <button onclick="saveAgent()" style="flex: 1.5;">Save Brain</button>
         </div>
-        <div class="btns" style="margin-top: 10px;">
+        <div class="btns" style="margin-top: 8px;">
           <button class="danger" onclick="deleteAgent()" style="width: 100%;">Decommission Agent</button>
         </div>
         <div class="status" id="editorStatus" style="text-align: center; font-size: 12px; font-weight: 600;"></div>
@@ -557,31 +468,6 @@ let currentAgentId = null;
 let currentThreadId = null;
 let editingAgentId = null;
 
-// Exception-free memory-fallback storage wrapper to completely bypass blocked localStorage on some mobile browsers
-const safeStorage = {
-  getItem: function(key) {
-    try {
-      return localStorage.getItem(key);
-    } catch (e) {
-      return this[key] || null;
-    }
-  },
-  setItem: function(key, val) {
-    try {
-      localStorage.setItem(key, val);
-    } catch (e) {
-      this[key] = val;
-    }
-  },
-  removeItem: function(key) {
-    try {
-      localStorage.removeItem(key);
-    } catch (e) {
-      delete this[key];
-    }
-  }
-};
-
 // Base API execution wrapper
 async function api(path, options = {}) {
   const headers = { 'Content-Type': 'application/json' };
@@ -590,13 +476,6 @@ async function api(path, options = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.detail || 'Request failed');
   return data;
-}
-
-function toggleMobileSidebar() {
-  const panel = document.querySelector('.panel');
-  const overlay = document.getElementById('sidebarOverlay');
-  panel.classList.toggle('show');
-  overlay.classList.toggle('show');
 }
 
 function escapeHtml(text) {
@@ -736,7 +615,7 @@ async function renderMessages(threadId) {
   log.innerHTML = '';
   if (!threadId) {
     log.innerHTML = `
-      <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; color: var(--muted);">
+      <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; color: var(--muted); min-height: 250px;">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom: 16px; opacity: 0.5;">
           <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
         </svg>
@@ -821,24 +700,12 @@ function selectAgent(id) {
   renderAgents();
   renderThreads();
   renderMessages(null);
-
-  // Auto-close sidebar on select on mobile
-  const panel = document.querySelector('.panel');
-  const overlay = document.getElementById('sidebarOverlay');
-  panel.classList.remove('show');
-  overlay.classList.remove('show');
 }
 
 async function selectThread(id) {
   currentThreadId = id;
   renderThreads();
   await renderMessages(id);
-
-  // Auto-close sidebar on select on mobile
-  const panel = document.querySelector('.panel');
-  const overlay = document.getElementById('sidebarOverlay');
-  panel.classList.remove('show');
-  overlay.classList.remove('show');
 }
 
 async function saveAgent() {
