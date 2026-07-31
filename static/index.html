@@ -367,38 +367,6 @@
 
     .hidden { display: none; }
 
-    /* Auth Overlay Lock Screen */
-    .auth-overlay {
-      position: fixed;
-      inset: 0;
-      background: radial-gradient(circle at 50% 50%, #15102e, #05070e);
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-
-    .auth-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      max-width: 420px;
-      width: 100%;
-      border-radius: 24px;
-      padding: 40px;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-      backdrop-filter: blur(16px);
-      text-align: center;
-      border-top: 2px solid var(--accent);
-    }
-
-    .auth-card h2 {
-      font-size: 26px;
-      font-weight: 800;
-      margin: 0 0 10px;
-      letter-spacing: -0.5px;
-    }
-
     /* Responsive adjustments */
     @media (max-width: 1180px) {
       body { grid-template-columns: 280px 1fr; }
@@ -411,20 +379,6 @@
   </style>
 </head>
 <body>
-
-  <!-- Access Key / Auth Screen -->
-  <div id="authScreen" class="auth-overlay hidden">
-    <div class="auth-card">
-      <div class="brand" style="justify-content: center; margin-bottom: 14px;">
-        <span class="dot"></span><span>bigwilliam</span>
-      </div>
-      <h2>Secure Access</h2>
-      <p class="sub" style="margin-bottom: 24px;">Please enter your Access Key to unlock your personal AI workspace.</p>
-      <input id="authKeyInput" type="password" placeholder="••••••••" style="text-align: center; font-size: 18px; margin-bottom: 18px;" />
-      <button onclick="submitAuthKey()" style="width: 100%; height: 48px; font-size: 15px;">Unlock Workspace</button>
-      <div id="authError" class="status" style="color: var(--danger); margin-top: 14px; font-weight: 600;"></div>
-    </div>
-  </div>
 
   <!-- Left Sidebar (Agents & Threads) -->
   <aside class="panel">
@@ -531,62 +485,14 @@ let currentAgentId = null;
 let currentThreadId = null;
 let editingAgentId = null;
 
-// Exception-free memory-fallback storage wrapper to completely bypass blocked localStorage on some mobile browsers
-const safeStorage = {
-  getItem: function(key) {
-    try {
-      return localStorage.getItem(key);
-    } catch (e) {
-      return this[key] || null;
-    }
-  },
-  setItem: function(key, val) {
-    try {
-      localStorage.setItem(key, val);
-    } catch (e) {
-      this[key] = val;
-    }
-  },
-  removeItem: function(key) {
-    try {
-      localStorage.removeItem(key);
-    } catch (e) {
-      delete this[key];
-    }
-  }
-};
-
-// Base API execution wrapper with dynamic Access Key auth support
+// Base API execution wrapper
 async function api(path, options = {}) {
   const headers = { 'Content-Type': 'application/json' };
-  const key = safeStorage.getItem('bw_access_key');
-  if (key) {
-    headers['x-access-key'] = key;
-  }
-  
   const res = await fetch(path, { headers, ...options });
-  
-  if (res.status === 401) {
-    safeStorage.removeItem('bw_access_key');
-    document.getElementById('authScreen').classList.remove('hidden');
-    document.getElementById('authError').textContent = "Unauthorized: Access Key missing or invalid.";
-    throw new Error('Access key unauthorized');
-  }
   
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.detail || 'Request failed');
   return data;
-}
-
-function submitAuthKey() {
-  const key = document.getElementById('authKeyInput').value.trim();
-  if (!key) {
-    document.getElementById('authError').textContent = "Access key cannot be empty.";
-    return;
-  }
-  safeStorage.setItem('bw_access_key', key);
-  document.getElementById('authError').textContent = "";
-  boot();
 }
 
 function escapeHtml(text) {
@@ -784,10 +690,6 @@ async function loadConfig() {
   document.getElementById('appTitle').textContent = config.title;
   document.title = config.title + " AI Terminal";
   
-  if (config.access_key_protected) {
-    document.getElementById('authScreen').classList.add('hidden');
-  }
-  
   document.getElementById('configStatus').textContent = config.model_configured
     ? `System Ready • model ${config.default_model}`
     : 'No OpenAI API key configured yet. Add it to enable live intelligence.';
@@ -930,22 +832,13 @@ window.addEventListener('keydown', e => {
 
 async function boot() {
   try {
-    const health = await fetch('/api/health').then(r => r.json()).catch(() => ({}));
-    const configRes = await fetch('/api/config').then(r => r.json()).catch(() => ({}));
-    if (configRes.access_key_protected && !safeStorage.getItem('bw_access_key')) {
-      document.getElementById('authScreen').classList.remove('hidden');
-      return;
-    }
-    
-    document.getElementById('authScreen').classList.add('hidden');
+    // Lock screen completely disabled. Go straight to the workspace!
     await loadConfig();
     await refreshAgents();
     await refreshThreads();
     newAgent();
   } catch (e) {
-    if (e.message !== 'Access key unauthorized') {
-      document.getElementById('configStatus').textContent = "Bootstrap connection error: " + e.message;
-    }
+    document.getElementById('configStatus').textContent = "Bootstrap connection error: " + e.message;
   }
 }
 
