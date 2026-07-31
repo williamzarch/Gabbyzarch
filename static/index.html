@@ -378,13 +378,20 @@
 
     .hidden { display: none; }
 
-    /* Sliding Drawer Sidebar Mobile Overrides */
+    /* Desktop/Tablet Breakpoints */
+    @media (max-width: 1180px) {
+      body { grid-template-columns: 280px 1fr 0px; }
+      .panel.right { display: none !important; }
+    }
+
+    /* Mobile Sliding Drawer Sidebar Overrides */
     @media (max-width: 780px) {
       body {
         grid-template-columns: 1fr !important;
       }
       
       .panel {
+        display: flex !important; /* Forces the sidebar to become active on mobile toggling */
         position: fixed !important;
         left: -320px;
         top: 0;
@@ -426,8 +433,8 @@
     }
 
     .menu-overlay.show {
-      display: block;
-      opacity: 1;
+      display: block !important;
+      opacity: 1 !important;
     }
   </style>
 </head>
@@ -462,7 +469,7 @@
     
     <!-- Mobile Navigation Bar -->
     <div class="chat-head-mobile">
-      <button onclick="toggleMobileSidebar()" class="secondary" style="font-size: 13px; font-weight: 700; border-radius: 8px; padding: 8px 14px; background: rgba(255,255,255,0.05);">
+      <button onclick="toggleMobileSidebar()" class="secondary" style="font-size: 13px; font-weight: 700; border-radius: 8px; padding: 8px 14px; background: rgba(255,255,255,0.05); color: #fff; border-color: var(--accent);">
         ☰ Select Agent
       </button>
       <div class="brand" style="font-size: 18px;"><span class="dot"></span><span>bigwilliam</span></div>
