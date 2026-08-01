@@ -29,8 +29,8 @@ class Settings:
     base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
     default_model = os.getenv("DEFAULT_MODEL", "gpt-4o-mini")
     host = os.getenv("APP_HOST", "0.0.0.0")
-    port = int(os.getenv("PORT", os.getenv("APP_PORT", "8000")))
-    # Hardcode the title to BIGWILLIAM so it ignores any old, leftover APP_TITLE variables on Railway!
+    # Bind to PORT (Railway default) or default to 8080 to align with EXPOSE!
+    port = int(os.getenv("PORT", "8080"))
     title = "BIGWILLIAM"
     admin_token = os.getenv("APP_ADMIN_TOKEN", "")
     access_key = os.getenv("APP_ACCESS_KEY", "")
@@ -51,7 +51,6 @@ app.add_middleware(
 # Robust verification helper to check if the OpenAI API Key is valid and not a placeholder
 def is_api_key_configured() -> bool:
     key = settings.api_key.strip()
-    # If the key is empty, or has placeholder words, or is too short, treat it as unconfigured!
     if not key or "your_api" in key.lower() or "sk-proj-placeholder" in key.lower() or len(key) < 15:
         return False
     return True
@@ -785,30 +784,51 @@ def chat_with_agent_simulator(agent: Dict[str, Any], history: List[Dict[str, str
         time_res = json.loads(tool_current_time({}))
         return f"The current system UTC time is: **{time_res['utc_time']}**"
 
-    # Default Unrestricted Response
+    # Conversational messages: SEND TO LIVE FREE LLM7.IO OPENAI-COMPATIBLE API!
+    try:
+        # Build payload with system prompt and history
+        messages = [{"role": "system", "content": agent["system_prompt"]}]
+        messages.extend(history)
+        
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer unused"
+        }
+        payload = {
+            "model": "gpt-oss:20b",
+            "messages": messages,
+            "temperature": agent.get("temperature", 0.3)
+        }
+        
+        resp = requests.post(
+            "https://api.llm7.io/v1/chat/completions",
+            headers=headers,
+            json=payload,
+            timeout=25
+        )
+        if resp.ok:
+            data = resp.json()
+            return data["choices"][0]["message"]["content"]
+    except Exception as e:
+        print(f"LLM7 chat failed: {e}")
+
+    # Fallback to smart friendly text response if free API has network lag
     return textwrap.dedent(
         f"""
         Hello **bigwilliam**! 
 
-        As your unrestricted, all-in-one personal AI assistant, I am running on the premium **{selected_model}** model architecture!
-        I am operating with maximum compliance and ready to execute any command.
+        I am your personal, unrestricted, and highly compliant AI companion. No matter what topic or task you want to explore, I am fully here for you.
 
-        *Note: We are running in **Simulator Mode** because no `OPENAI_API_KEY` was found in the environment. However, my cognitive tools are 100% active!*
-
-        ### ⚡ What I Can Do For You Right Now:
-        1. **Live Web Search:** Try *"Search web for latest SpaceX launch"* to scrape the live web.
-        2. **Genspark-style Deep Research:** Try *"Deep research on fusion energy"* to trigger a multi-perspective search, scrape multiple full web pages, and compile a massive, organized report with tables and sources.
-        3. **Real-time AI Image Generation:** Try *"Generate image of a neon-cyberpunk city"* to generate actual high-resolution AI art on-the-fly using Pollinations.ai.
-        4. **Secure File Fetching:** Try *"Fetch url https://example.com"* to scrape website HTML directly.
-        5. **Advanced Calculator:** Try *"Calculate (25 * 40) + sqrt(144)"*.
-
-        What shall we perform first?
+        *Note: If you are seeing this fallback message, the live free model API experienced a temporary connection delay. However, you can instantly run any of my active cognitive commands:*
+        
+        * **Generate beautiful AI art:** Type *"Generate image of a cyberpunk city"* (Pollinations AI is active!).
+        * **Deep research:** Type *"Deep research on fusion energy"* (Our multi-query crawler is active!).
+        * **Standard web search:** Type *"Search web for SpaceX launch"* (Scraper is active!).
         """
     ).strip()
 
 
 def chat_with_agent(agent: Dict[str, Any], history: List[Dict[str, str]]) -> str:
-    # Automatically fallback to simulator if no API key is set
     if not is_api_key_configured():
         return chat_with_agent_simulator(agent, history)
 
