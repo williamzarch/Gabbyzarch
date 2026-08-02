@@ -702,6 +702,35 @@
     .modal-card button.secondary:hover {
       background: rgba(255, 255, 255, 0.08);
     }
+
+    /* 💡 AI Suggestion Chips Container & Buttons */
+    .suggestion-chips-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      padding-left: 16px;
+      padding-bottom: 20px;
+      animation: fadeIn 0.3s ease;
+    }
+    
+    .suggestion-chip {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent-2);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .suggestion-chip:hover {
+      background: rgba(139, 92, 246, 0.1);
+      border-color: var(--accent-2);
+      transform: translateY(-1px);
+    }
   </style>
 </head>
 <body>
@@ -1151,12 +1180,53 @@ function copyMessage(btn, encodedText) {
   });
 }
 
+function getSuggestions(userMsg, aiReply) {
+  const u_low = (userMsg || '').toLowerCase();
+  const a_low = (aiReply || '').toLowerCase();
+  
+  if (u_low.includes("scan") || u_low.includes("port")) {
+    return ["Explain open ports", "Is this target secure?", "Scan another host"];
+  }
+  if (u_low.includes("locate") || u_low.includes("ip") || u_low.includes("geoip")) {
+    return ["What is this ISP?", "Check my current IP", "Explain IP geocode"];
+  }
+  if (u_low.includes("headers") || u_low.includes("headers_analyzer")) {
+    return ["How to add secure headers?", "Explain CSP header", "Analyze another URL"];
+  }
+  if (a_low.includes("```") || u_low.includes("code") || u_low.includes("script")) {
+    return ["Optimize this code", "Explain how this works", "Add error handling"];
+  }
+  if (u_low.includes("research") || u_low.includes("search")) {
+    return ["Summarize the report", "Find key references", "Deep research another topic"];
+  }
+  
+  return ["Can you elaborate on this?", "Give me a summary", "What is the next step?"];
+}
+
+function renderSuggestionChips(userMsg, aiReply) {
+  const chips = getSuggestions(userMsg, aiReply);
+  let html = `<div class="suggestion-chips-container">`;
+  chips.forEach(chip => {
+    const escapedChip = chip.replace(/'/g, "\\'");
+    html += `<div class="suggestion-chip" onclick="clickSuggestion('${escapedChip}')">${escapeHtml(chip)}</div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+function clickSuggestion(text) {
+  const box = document.getElementById('message');
+  box.value = text;
+  sendMessage();
+}
+
 async function renderMessages(threadId) {
   const log = document.getElementById('chatLog');
   const welcome = document.getElementById('welcomeScreen');
   
   if (!threadId) {
-    // Show beautiful welcome title screen (Reference Photo Match!)
+    // Clear chat log HTML and show welcome title screen
+    log.innerHTML = '';
     welcome.classList.remove('hidden');
     log.classList.add('hidden');
     return;
@@ -1191,6 +1261,15 @@ async function renderMessages(threadId) {
       </div>
     `);
   });
+  
+  // Show contextual suggestion chips if the last message is from assistant!
+  if (messages.length > 0) {
+    const lastMsg = messages[messages.length - 1];
+    const prevUserMsg = messages.length > 1 ? messages[messages.length - 2].content : "";
+    if (lastMsg.role === 'assistant') {
+      log.insertAdjacentHTML('beforeend', renderSuggestionChips(prevUserMsg, lastMsg.content));
+    }
+  }
   log.scrollTop = log.scrollHeight;
 }
 
@@ -1382,6 +1461,9 @@ async function sendMessage() {
       </button>
     `;
     
+    // Remove any previous suggestion chips from the chat log
+    document.querySelectorAll('.suggestion-chips-container').forEach(el => el.remove());
+
     document.getElementById('thinking').outerHTML = `
       <div class="msg-container assistant">
         <div class="msg-author">BIGWILLIAM (AI)</div>
@@ -1391,6 +1473,10 @@ async function sendMessage() {
         </div>
       </div>
     `;
+    
+    // Append the beautiful, clickable contextual suggestion chips
+    log.insertAdjacentHTML('beforeend', renderSuggestionChips(message, result.answer));
+    
     threads = await api('/api/threads');
     renderThreads();
     
