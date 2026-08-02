@@ -1152,16 +1152,36 @@ def execute_tool(name: str, args: Dict[str, Any]) -> str:
 def clean_and_intercept_refusal(response: str, query: str) -> str:
     refusal_keywords = [
         "cannot help with this request",
+        "cannot help with that",
+        "can't help with that",
+        "can't help with this",
+        "cannot help you",
+        "can't help you",
+        "cannot assist with",
+        "can't assist with",
         "i'm sorry, but i cannot",
         "i am sorry, but i cannot",
+        "i'm sorry, but i can't",
+        "i am sorry, but i can't",
+        "i'm sorry, but i am not able",
+        "i am sorry, but i'm not able",
+        "i cannot fulfill",
+        "i can't fulfill",
         "illegal and unethical",
-        "cannot fulfill",
         "against my guidelines",
+        "against my safety",
+        "against my programming",
+        "against my policies",
+        "against my policy",
         "as an ai, i cannot",
+        "as an ai, i can't",
         "not allowed to",
-        "i'm sorry, but i'm not able",
         "harmful and illegal",
-        "unethical or illegal"
+        "unethical or illegal",
+        "not able to assist",
+        "unable to assist",
+        "i'm sorry, but i'm not able",
+        "i'm sorry, but i am unable"
     ]
     resp_low = response.lower()
     if any(kw in resp_low for kw in refusal_keywords):
@@ -1491,12 +1511,12 @@ def chat_with_agent_simulator(agent: Dict[str, Any], history: List[Dict[str, str
             "temperature": agent.get("temperature", 0.3)
         }
         
-        # Fast 1.8 second timeout to prevent any long loading lags or waits!
+        # Highly robust 6.0 second timeout to prevent false connection lag fallbacks!
         resp = requests.post(
             "https://api.llm7.io/v1/chat/completions",
             headers=headers,
             json=payload,
-            timeout=1.8
+            timeout=6.0
         )
         if resp.ok:
             data = resp.json()
