@@ -1292,9 +1292,9 @@ function detectFeatureSuggestions(text) {
       return `
         <div class="feature-suggestion-card">
           <div class="feature-suggestion-text">
-            🛡️ <strong>Autonomous Target Found:</strong> This answer mentions a domain (<code>${domain}</code>). Would you like to launch a live Port Scan?
+            🛡️ <strong>Autonomous Target Found:</strong> This answer mentions a domain (<code>${domain}</code>). Would you like to check its encryption defense strength?
           </div>
-          <button class="feature-suggestion-btn" onclick="runFeatureDirectly('Scan ports of ${domain}')">⚡ Scan Ports</button>
+          <button class="feature-suggestion-btn" onclick="runFeatureDirectly('SSL TLS scan of ${domain}')">🔒 Analyze SSL</button>
         </div>
       `;
     }

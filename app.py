@@ -268,7 +268,11 @@ def init_db() -> None:
                     "ip_locator",
                     "dns_lookup",
                     "headers_analyzer",
-                    "whois_lookup"
+                    "whois_lookup",
+                    "ssl_analyzer",
+                    "mx_spf_audit",
+                    "ping_latency",
+                    "subnet_calculator"
                 ]),
                 now,
                 now,
@@ -287,7 +291,8 @@ def init_db() -> None:
             new_tools = [
                 "current_time", "calculator", "search_web", "fetch_url", "search_memory",
                 "deep_research", "generate_image", "port_scanner", "subdomain_finder",
-                "ip_locator", "dns_lookup", "headers_analyzer", "whois_lookup"
+                "ip_locator", "dns_lookup", "headers_analyzer", "whois_lookup",
+                "ssl_analyzer", "mx_spf_audit", "ping_latency", "subnet_calculator"
             ]
             updated_tools = list(set(tools + new_tools))
             
@@ -891,6 +896,210 @@ def tool_whois_lookup(args: Dict[str, Any]) -> str:
         return json.dumps({"error": f"WHOIS/RDAP query failed: {e}"})
 
 
+def tool_ssl_analyzer(args: Dict[str, Any]) -> str:
+    host = args.get("host", "").strip()
+    if "://" in host:
+        host = host.split("://")[1]
+    if "/" in host:
+        host = host.split("/")[0]
+    if ":" in host:
+        host = host.split(":")[0]
+        
+    import socket
+    import ssl
+    from datetime import datetime
+    
+    context = ssl.create_default_context()
+    try:
+        with socket.create_connection((host, 443), timeout=5) as sock:
+            with context.wrap_socket(sock, server_hostname=host) as ssock:
+                cert = ssock.getpeercert()
+                
+                subject = dict(x[0] for x in cert.get("subject", []))
+                issuer = dict(x[0] for x in cert.get("issuer", []))
+                
+                not_before_str = cert.get("notBefore", "")
+                not_after_str = cert.get("notAfter", "")
+                
+                # Format expiration check
+                not_after = datetime.strptime(not_after_str, "%b %d %H:%M:%S %Y %Z")
+                now = datetime.utcnow()
+                days_left = (not_after - now).days
+                
+                cipher = ssock.cipher()
+                
+                return json.dumps({
+                    "host": host,
+                    "subject": subject.get("commonName", "Unknown"),
+                    "issuer": issuer.get("commonName", "Unknown"),
+                    "valid_from": not_before_str,
+                    "valid_to": not_after_str,
+                    "days_left": days_left,
+                    "ssl_version": ssock.version(),
+                    "cipher_name": cipher[0],
+                    "cipher_bits": cipher[2],
+                    "expired": days_left <= 0
+                }, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps({"error": f"SSL analysis failed: {str(e)}"})
+
+
+def tool_mx_spf_audit(args: Dict[str, Any]) -> str:
+    domain = args.get("domain", "").strip()
+    if "://" in domain:
+        domain = domain.split("://")[1]
+    if "/" in domain:
+        domain = domain.split("/")[0]
+        
+    import urllib.request
+    import json
+    
+    # Audit via Cloudflare's public DNS-over-HTTPS
+    mx_url = f"https://cloudflare-dns.com/dns-query?name={domain}&type=MX"
+    txt_url = f"https://cloudflare-dns.com/dns-query?name={domain}&type=TXT"
+    req_headers = {"Accept": "application/dns-json", "User-Agent": "Mozilla/5.0"}
+    
+    try:
+        # 1. Fetch MX Records
+        req_mx = urllib.request.Request(mx_url, headers=req_headers)
+        with urllib.request.urlopen(req_mx, timeout=5) as r:
+            mx_data = json.loads(r.read().decode("utf-8"))
+            mx_records = []
+            if "Answer" in mx_data:
+                for ans in mx_data["Answer"]:
+                    mx_records.append(ans.get("data", ""))
+                    
+        # 2. Fetch TXT for SPF and DMARC checks
+        req_txt = urllib.request.Request(txt_url, headers=req_headers)
+        with urllib.request.urlopen(req_txt, timeout=5) as r:
+            txt_data = json.loads(r.read().decode("utf-8"))
+            txt_records = []
+            spf_found = False
+            spf_record = ""
+            if "Answer" in txt_data:
+                for ans in txt_data["Answer"]:
+                    rec = ans.get("data", "").strip('"')
+                    txt_records.append(rec)
+                    if "v=spf1" in rec.lower():
+                        spf_found = True
+                        spf_record = rec
+                        
+        # 3. Check DMARC
+        dmarc_url = f"https://cloudflare-dns.com/dns-query?name=_dmarc.{domain}&type=TXT"
+        req_dmarc = urllib.request.Request(dmarc_url, headers=req_headers)
+        dmarc_found = False
+        dmarc_record = ""
+        try:
+            with urllib.request.urlopen(req_dmarc, timeout=5) as r:
+                dmarc_data = json.loads(r.read().decode("utf-8"))
+                if "Answer" in dmarc_data:
+                    for ans in dmarc_data["Answer"]:
+                        rec = ans.get("data", "").strip('"')
+                        if "v=dmarc1" in rec.lower():
+                            dmarc_found = True
+                            dmarc_record = rec
+                            break
+        except Exception:
+            pass
+            
+        return json.dumps({
+            "domain": domain,
+            "has_mx": len(mx_records) > 0,
+            "mx_servers": mx_records,
+            "has_spf": spf_found,
+            "spf_record": spf_record,
+            "has_dmarc": dmarc_found,
+            "dmarc_record": dmarc_record,
+            "anti_spoofing_secured": spf_found and dmarc_found
+        }, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps({"error": f"Mail security audit failed: {str(e)}"})
+
+
+def tool_ping_latency(args: Dict[str, Any]) -> str:
+    host = args.get("host", "").strip()
+    if "://" in host:
+        host = host.split("://")[1]
+    if "/" in host:
+        host = host.split("/")[0]
+    if ":" in host:
+        host = host.split(":")[0]
+        
+    import socket
+    import time
+    
+    pings = []
+    resolved_ip = "Unknown"
+    try:
+        resolved_ip = socket.gethostbyname(host)
+    except Exception as e:
+        return json.dumps({"error": f"Failed to resolve host '{host}': {e}"})
+        
+    # Standard TCP-ping connect on port 80 to measure exact round-trip network response
+    for _ in range(4):
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(2.5)
+        t0 = time.perf_counter()
+        try:
+            s.connect((resolved_ip, 80))
+            t1 = time.perf_counter()
+            pings.append(round((t1 - t0) * 1000, 2))
+        except Exception:
+            pings.append(999.0)
+        finally:
+            s.close()
+            time.sleep(0.1)
+            
+    successful_pings = [p for p in pings if p < 999.0]
+    avg_latency = round(sum(successful_pings) / len(successful_pings), 2) if successful_pings else "Timeout"
+    
+    return json.dumps({
+        "host": host,
+        "resolved_ip": resolved_ip,
+        "packets_sent": 4,
+        "packets_received": len(successful_pings),
+        "latencies_ms": pings,
+        "average_latency_ms": avg_latency
+    }, ensure_ascii=False)
+
+
+def tool_subnet_calculator(args: Dict[str, Any]) -> str:
+    cidr_str = args.get("cidr", "192.168.1.1/24").strip()
+    try:
+        ip_part, mask_part = cidr_str.split("/")
+        mask_val = int(mask_part)
+        if mask_val < 0 or mask_val > 32:
+            raise ValueError("CIDR mask must be between 0 and 32")
+            
+        octets = [int(o) for o in ip_part.split(".")]
+        if len(octets) != 4 or any(o < 0 or o > 255 for o in octets):
+            raise ValueError("Invalid IP octet values")
+            
+        # 32-bit representations
+        ip_num = (octets[0] << 24) + (octets[1] << 16) + (octets[2] << 8) + octets[3]
+        mask_num = (0xffffffff << (32 - mask_val)) & 0xffffffff
+        
+        network_num = ip_num & mask_num
+        broadcast_num = network_num | (~mask_num & 0xffffffff)
+        
+        def num_to_ip(num):
+            return f"{(num >> 24) & 255}.{(num >> 16) & 255}.{(num >> 8) & 255}.{num & 255}"
+            
+        hosts_count = max(0, (2 ** (32 - mask_val)) - 2) if mask_val < 31 else (2 ** (32 - mask_val))
+        
+        return json.dumps({
+            "input_cidr": cidr_str,
+            "ip_address": ip_part,
+            "subnet_mask": num_to_ip(mask_num),
+            "network_address": num_to_ip(network_num),
+            "broadcast_address": num_to_ip(broadcast_num),
+            "usable_ip_range": f"{num_to_ip(network_num + 1 if mask_val < 31 else network_num)} - {num_to_ip(broadcast_num - 1 if mask_val < 31 else broadcast_num)}",
+            "total_usable_hosts": hosts_count
+        }, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps({"error": f"Invalid subnet parameter: {str(e)}"})
+
+
 TOOL_REGISTRY = {
     "current_time": {
         "schema": {
@@ -1112,6 +1321,78 @@ TOOL_REGISTRY = {
             },
         },
         "handler": tool_whois_lookup,
+    },
+    "ssl_analyzer": {
+        "schema": {
+            "type": "function",
+            "function": {
+                "name": "ssl_analyzer",
+                "description": "Analyze a domain's active SSL/TLS certificate, expiration dates, cryptographic ciphers, and security strength.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "host": {"type": "string", "description": "The domain name or web host to analyze."}
+                    },
+                    "required": ["host"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "handler": tool_ssl_analyzer,
+    },
+    "mx_spf_audit": {
+        "schema": {
+            "type": "function",
+            "function": {
+                "name": "mx_spf_audit",
+                "description": "Perform an audit of a domain's mail servers (MX) and anti-spoofing configurations (SPF, DMARC) for phishing defense.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "domain": {"type": "string", "description": "The target domain name to audit."}
+                    },
+                    "required": ["domain"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "handler": tool_mx_spf_audit,
+    },
+    "ping_latency": {
+        "schema": {
+            "type": "function",
+            "function": {
+                "name": "ping_latency",
+                "description": "Measure the round-trip latency, connection speed, and responsiveness to any remote host using TCP-ping on port 80.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "host": {"type": "string", "description": "The domain name or IP address of the target server to test."}
+                    },
+                    "required": ["host"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "handler": tool_ping_latency,
+    },
+    "subnet_calculator": {
+        "schema": {
+            "type": "function",
+            "function": {
+                "name": "subnet_calculator",
+                "description": "Parse and calculate network ranges, subnet masks, broadcast addresses, and usable host counts for an IPv4 CIDR.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "cidr": {"type": "string", "description": "The IPv4 CIDR string to parse (e.g. 192.168.10.0/24)."}
+                    },
+                    "required": ["cidr"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "handler": tool_subnet_calculator,
     },
 }
 
@@ -1542,6 +1823,124 @@ def chat_with_agent_simulator(agent: Dict[str, Any], history: List[Dict[str, str
         report.append(f"\nQuery complete. Information retrieved from public RDAP directory via **{selected_model}** module.")
         return "\n".join(report)
 
+    # 12. SSL/TLS Defense Auditor Check
+    if any(k in user_msg_lower for k in ["ssl", "tls", "certificate", "https scan"]):
+        host = ""
+        words = user_msg.split()
+        for w in words:
+            w_clean = w.strip(".,;:?!'\"()[]{}")
+            if "." in w_clean and not w_clean.endswith("."):
+                host = w_clean
+                break
+        if not host:
+            host = "google.com"
+            
+        ssl_res = json.loads(tool_ssl_analyzer({"host": host}))
+        if "error" in ssl_res:
+            return f"❌ SSL Analyzer failed: {ssl_res['error']}"
+            
+        emoji = "🟢 SECURED" if not ssl_res["expired"] and ssl_res["days_left"] > 14 else "🔴 VULNERABLE / EXPIRED"
+        report = [
+            f"🔒 **BIGWILLIAM SSL/TLS Certificate Defense Report** 🔒",
+            f"Target Server: `{ssl_res['host']}`",
+            f"Overall Status: {emoji}",
+            f"Common Name (CN): **{ssl_res['subject']}**",
+            f"Issuing CA: **{ssl_res['issuer']}**",
+            f"Active Version: `{ssl_res['ssl_version']}`",
+            f"Negotiated Cipher: `{ssl_res['cipher_name']}` ({ssl_res['cipher_bits']}-bit protection)",
+            f"Valid From: `{ssl_res['valid_from']}`",
+            f"Valid Until: `{ssl_res['valid_to']}`",
+            f"Days Until Expiration: **{ssl_res['days_left']} days**",
+            f"\nCryptographic defense audit complete. Verified via **{selected_model}** telemetry."
+        ]
+        return "\n".join(report)
+
+    # 13. MX & SPF Phishing Auditor Check
+    if any(k in user_msg_lower for k in ["mx record", "spf record", "phishing audit", "email security", "dmarc"]):
+        domain = ""
+        words = user_msg.split()
+        for w in words:
+            w_clean = w.strip(".,;:?!'\"()[]{}")
+            if "." in w_clean and not w_clean.endswith("."):
+                domain = w_clean
+                break
+        if not domain:
+            domain = "github.com"
+            
+        audit_res = json.loads(tool_mx_spf_audit({"domain": domain}))
+        if "error" in audit_res:
+            return f"❌ Email security audit failed: {audit_res['error']}"
+            
+        sec_status = "🟢 FULLY SECURED (Strong Protection)" if audit_res["anti_spoofing_secured"] else "🔴 INCOMPLETE (Vulnerable to Email Spoofing/Phishing)"
+        
+        report = [
+            f"✉️ **BIGWILLIAM Email Security & Phishing Defense Audit** ✉️",
+            f"Target Domain: `{audit_res['domain']}`",
+            f"Security Status: **{sec_status}**\n",
+            f"1. **MX Record Status:** " + ("🟢 Present" if audit_res["has_mx"] else "🔴 Missing (No active mail server)"),
+            f"   *Servers:* " + (", ".join([f"`{srv}`" for srv in audit_res["mx_servers"]]) if audit_res["mx_servers"] else "None"),
+            f"2. **SPF Authentication:** " + ("🟢 Configured" if audit_res["has_spf"] else "🔴 Missing / Vulnerable"),
+            f"   *Record:* `{audit_res['spf_record'] or 'None'}`",
+            f"3. **DMARC Domain Alignment:** " + ("🟢 Configured" if audit_res["has_dmarc"] else "🔴 Missing / Vulnerable"),
+            f"   *Record:* `{audit_res['dmarc_record'] or 'None'}`",
+            f"\nAnti-spoofing and brand protection audit completed on **{selected_model}** secure node."
+        ]
+        return "\n".join(report)
+
+    # 14. Ping Latency Tester Check
+    if any(k in user_msg_lower for k in ["ping", "latency", "icmp", "response speed"]):
+        host = ""
+        words = user_msg.split()
+        for w in words:
+            w_clean = w.strip(".,;:?!'\"()[]{}")
+            if "." in w_clean and not w_clean.endswith("."):
+                host = w_clean
+                break
+        if not host:
+            host = "google.com"
+            
+        ping_res = json.loads(tool_ping_latency({"host": host}))
+        if "error" in ping_res:
+            return f"❌ Latency test failed: {ping_res['error']}"
+            
+        report = [
+            f"⚡ **BIGWILLIAM Live Connection Latency Report** ⚡",
+            f"Target Host: `{ping_res['host']}` (IP: `{ping_res['resolved_ip']}`)",
+            f"Packets Sent: `{ping_res['packets_sent']}`, Packets Received: `{ping_res['packets_received']}`",
+            f"Individual Latencies: " + ", ".join([f"`{l} ms`" if l < 999.0 else "`Timeout`" for l in ping_res["latencies_ms"]]),
+            f"Average Connection Speed: **{ping_res['average_latency_ms']} ms**",
+            f"\nResponsiveness check finished. Powered by **{selected_model}** core networking."
+        ]
+        return "\n".join(report)
+
+    # 15. CIDR Subnet Calculator Check
+    if any(k in user_msg_lower for k in ["subnet", "cidr", "calculator", "network range"]):
+        cidr = ""
+        words = user_msg.split()
+        for w in words:
+            w_clean = w.strip(".,;:?!'\"()[]{}")
+            if "/" in w_clean and "." in w_clean:
+                cidr = w_clean
+                break
+        if not cidr:
+            cidr = "192.168.1.0/24"
+            
+        sub_res = json.loads(tool_subnet_calculator({"cidr": cidr}))
+        if "error" in sub_res:
+            return f"❌ Subnet calculations failed: {sub_res['error']}"
+            
+        report = [
+            f"🎛️ **BIGWILLIAM CIDR IPv4 Subnet Allocations** 🎛️",
+            f"Input CIDR Notation: `{sub_res['input_cidr']}`",
+            f"Network Base Address: **{sub_res['network_address']}**",
+            f"Broadcast Boundary: **{sub_res['broadcast_address']}**",
+            f"Netmask Structure: **{sub_res['subnet_mask']}**",
+            f"Usable Host IP Range: `{sub_res['usable_ip_range']}`",
+            f"Total Allocatable Host Capacities: **{sub_res['total_usable_hosts']} host configurations**",
+            f"\nNetwork architecture map generated. Calculated via **{selected_model}** system calculations."
+        ]
+        return "\n".join(report)
+
     # Conversational messages: SEND TO LIVE FREE LLM7.IO OPENAI-COMPATIBLE API!
     try:
         # Build payload with system prompt and history
@@ -1836,6 +2235,36 @@ def chat(payload: ChatRequest, request: Request):
             res = execute_tool("whois_lookup", {"domain": target})
             auto_recon_data = f"\n\n[AUTONOMOUS SYSTEM TELEMETRY]: WHOIS registry results for '{target}':\n{res}"
             
+    elif any(k in message_lower for k in ["ssl", "tls", "certificate", "https scan"]):
+        target = extract_target(payload.message)
+        if target:
+            res = execute_tool("ssl_analyzer", {"host": target})
+            auto_recon_data = f"\n\n[AUTONOMOUS SYSTEM TELEMETRY]: SSL/TLS certificate and cryptographic defense results for '{target}':\n{res}"
+            
+    elif any(k in message_lower for k in ["mx record", "spf record", "phishing audit", "email security", "dmarc"]):
+        target = extract_target(payload.message)
+        if target:
+            res = execute_tool("mx_spf_audit", {"domain": target})
+            auto_recon_data = f"\n\n[AUTONOMOUS SYSTEM TELEMETRY]: Email anti-spoofing and brand phishing protection results for '{target}':\n{res}"
+            
+    elif any(k in message_lower for k in ["ping", "latency", "icmp", "response speed"]):
+        target = extract_target(payload.message)
+        if target:
+            res = execute_tool("ping_latency", {"host": target})
+            auto_recon_data = f"\n\n[AUTONOMOUS SYSTEM TELEMETRY]: Live host connection latency response rates for '{target}':\n{res}"
+            
+    elif any(k in message_lower for k in ["subnet", "cidr", "calculator", "network range"]):
+        cidr = ""
+        words = payload.message.split()
+        for w in words:
+            w_clean = w.strip(".,;:?!'\"()[]{}")
+            if "/" in w_clean and "." in w_clean:
+                cidr = w_clean
+                break
+        if cidr:
+            res = execute_tool("subnet_calculator", {"cidr": cidr})
+            auto_recon_data = f"\n\n[AUTONOMOUS SYSTEM TELEMETRY]: Subnet allocations and boundaries calculation for '{cidr}':\n{res}"
+
     elif any(k in message_lower for k in ["search web for", "google for", "find online about"]):
         query = payload.message
         for k in ["search web for", "search for", "google for", "look up", "find online about"]:
