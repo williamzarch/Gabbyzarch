@@ -37,7 +37,7 @@
     ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
     /* ================================================================= */
-    /* 🗂️ ChatGPT & Grok Left Sidebar Layout (Active & Fully Operational!) */
+    /* 🗂️ ChatGPT / Gemini Style Collapsible Left Sidebar Layout */
     /* ================================================================= */
     .sidebar {
       width: 260px;
@@ -47,14 +47,14 @@
       display: flex;
       flex-direction: column;
       flex-shrink: 0;
-      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s ease;
       z-index: 1000;
     }
 
     .sidebar.collapsed {
-      transform: translateX(-260px);
       width: 0;
       border-right: none;
+      overflow: hidden;
     }
 
     .sidebar-header {
@@ -73,33 +73,53 @@
       text-transform: uppercase;
     }
 
-    /* Sidebar Actions */
+    /* New Chat rounded capsule button (Gemini Style!) */
     .new-chat-btn {
       margin: 16px;
-      background: rgba(139, 92, 246, 0.1);
-      border: 1px solid var(--accent);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
       color: var(--text);
-      border-radius: 10px;
-      padding: 12px;
+      border-radius: 99px; /* Absolute pill shape! */
+      padding: 12px 20px;
       font-weight: 700;
       font-size: 14px;
       cursor: pointer;
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 8px;
+      justify-content: flex-start;
+      gap: 12px;
       transition: all 0.2s ease;
     }
 
     .new-chat-btn:hover {
-      background: var(--accent);
-      box-shadow: 0 0 12px rgba(139, 92, 246, 0.3);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--accent);
+    }
+
+    /* Sidebar Standard Options */
+    .sidebar-option {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin: 0 12px 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      transition: background 0.2s ease;
+    }
+
+    .sidebar-option:hover {
+      background: var(--hover);
     }
 
     .thread-list {
       flex: 1;
-      padding: 0 12px;
+      padding: 12px;
       overflow-y: auto;
+      border-top: 1px solid rgba(255,255,255,0.04);
     }
 
     .thread-item {
@@ -136,14 +156,17 @@
       color: var(--muted);
     }
 
+    /* Sidebar Profile Footer (Gemini Style!) */
     .sidebar-footer {
       padding: 16px;
       border-top: 1px solid var(--border);
       background: rgba(11, 15, 25, 0.95);
+      display: flex;
+      align-items: center;
     }
 
     /* ================================================================= */
-    /* 💬 Main Central Chat Area (Grok/ChatGPT Style) */
+    /* 💬 Main Central Chat Area (Grok/ChatGPT/Gemini Style) */
     /* ================================================================= */
     .main-chat {
       flex: 1;
@@ -207,14 +230,20 @@
       margin-top: 2px;
     }
 
+    /* Central Content viewport */
+    .chat-body-viewport {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
     .chat-log {
       padding: 24px;
-      overflow-y: auto;
-      flex: 1;
       display: flex;
       flex-direction: column;
       gap: 20px;
-      max-width: 900px;
+      max-width: 800px;
       width: 100%;
       margin: 0 auto;
     }
@@ -272,55 +301,145 @@
     }
 
     /* ================================================================= */
-    /* ⌨️ UPGRADED COMPOSER: Elevated, expanded, and larger prompt area! */
+    /* ✨ Gemini Centered Welcome Title Screen (Reference Photo Match!) */
+    /* ================================================================= */
+    .welcome-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+      text-align: center;
+    }
+
+    .welcome-title {
+      font-size: 38px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.35); /* Dimmed/muted like photo */
+      letter-spacing: -1px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      line-height: 1.25;
+    }
+
+    .welcome-title .gradient-text {
+      background: linear-gradient(90deg, #8b5cf6, #3b82f6, #10b981);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 800;
+    }
+
+    .welcome-title .sparkle-icon {
+      font-size: 40px;
+      color: #38bdf8;
+      margin-top: 10px;
+      animation: float-sparkle 3s ease-in-out infinite;
+    }
+
+    @keyframes float-sparkle {
+      0% { transform: translateY(0) rotate(0deg); opacity: 0.8; }
+      50% { transform: translateY(-10px) rotate(15deg); opacity: 1; }
+      100% { transform: translateY(0) rotate(0deg); opacity: 0.8; }
+    }
+
+    /* ================================================================= */
+    /* ⌨️ FLOATING COMPOSER CAPSULE (Reference Photo Match!) */
     /* ================================================================= */
     .composer-container {
       width: 100%;
-      max-width: 900px;
+      max-width: 800px;
       margin: 0 auto;
-      /* padding-bottom: 34px brings the prompt box UP on mobile screens! */
-      padding: 0 24px 34px; 
-      background: var(--bg);
+      padding: 0 24px 40px; /* Elevated high above the bezel! */
+      background: transparent;
+      z-index: 10;
     }
 
-    .composer {
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px;
-      background: rgba(13, 20, 38, 0.6);
-      backdrop-filter: blur(16px);
-      box-shadow: 0 4px 25px rgba(0, 0, 0, 0.35); /* Glowing shadow overlay */
-    }
-
-    .input-wrapper {
-      position: relative;
+    .composer-capsule {
       display: flex;
-      align-items: flex-end;
-      width: 100%;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 99px; /* Absolute pill shape! */
+      padding: 8px 10px 8px 14px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      gap: 12px;
+      transition: border-color 0.2s ease;
     }
 
-    textarea {
-      width: 100%;
+    .composer-capsule:focus-within {
+      border-color: var(--accent);
+    }
+
+    /* Capsule Plus Button (Left) */
+    .capsule-btn-plus {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: none;
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .capsule-btn-plus:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Capsule Textarea */
+    .composer-capsule textarea {
+      flex: 1;
       background: transparent;
       color: var(--text);
       border: none;
-      font-family: inherit;
-      font-size: 15px; /* Larger text for easier mobile typing */
       outline: none;
-      min-height: 80px; /* Expanded default height! */
-      height: 80px;
+      font-family: inherit;
+      font-size: 15px; /* Larger text for easier phone typing */
+      height: 24px;
+      min-height: 24px;
       resize: none;
-      padding-right: 58px; /* Space to prevent text from overlapping the send arrow */
-      line-height: 1.5;
+      padding: 2px 0 0 0;
+      line-height: 1.4;
     }
 
-    /* Embedded Send Arrow Button */
+    .capsule-right-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    /* Mic Icon (Middle Right) */
+    .capsule-btn-mic {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s ease;
+    }
+
+    .capsule-btn-mic:hover {
+      color: #fff;
+    }
+
+    /* Send Arrow (Right) */
     .send-arrow-btn {
-      position: absolute;
-      right: 4px;
-      bottom: 4px;
-      width: 40px; /* Slightly larger, easier to click on mobile */
-      height: 40px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       background: var(--accent);
       border: none;
@@ -330,38 +449,22 @@
       align-items: center;
       justify-content: center;
       transition: all 0.2s ease;
-      box-shadow: 0 2px 10px rgba(139, 92, 246, 0.5);
+      box-shadow: 0 2px 8px rgba(139, 92, 246, 0.4);
       padding: 0;
     }
 
     .send-arrow-btn:hover {
       transform: scale(1.05);
       background: #9b7bfd;
-      box-shadow: 0 4px 14px rgba(139, 92, 246, 0.7);
+      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.6);
     }
 
-    .send-arrow-btn:active {
-      transform: scale(0.95);
-    }
-
-    .composer-actions {
+    .composer-status-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: 12px;
-      border-top: 1px solid rgba(255,255,255,0.06);
-      padding-top: 10px;
-    }
-
-    button.secondary {
-      background: #1e293b;
-      color: var(--text);
-      border: 1px solid var(--border);
-      box-shadow: none;
-    }
-
-    button.secondary:hover {
-      background: #273549;
+      margin-top: 8px;
+      padding: 0 16px;
     }
 
     /* ================================================================= */
@@ -398,19 +501,53 @@
       color: #fff;
     }
 
+    label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin: 12px 0 4px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btns {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button.secondary {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    button.secondary:hover {
+      background: #273549;
+    }
+
     /* Responsive Mobile Overrides */
     @media (max-width: 780px) {
       .sidebar {
         position: fixed !important;
-        left: -260px;
+        left: -260px !important;
         top: 0;
         bottom: 0;
         height: 100vh;
         z-index: 1500;
       }
 
+      /* Sliding open on mobile */
       .sidebar.show {
-        transform: translateX(0) !important;
+        left: 0 !important;
         width: 260px !important;
       }
 
@@ -443,23 +580,35 @@
       <button class="sidebar-toggle-btn" onclick="toggleSidebar()" style="padding: 4px 8px; font-size: 16px;">◀</button>
     </div>
     
-    <!-- New Chat Trigger -->
+    <!-- New Chat Trigger (Capsule Shape with Pen Icon!) -->
     <button class="new-chat-btn" onclick="startNewChat()">
-      <span>+</span> New Chat
+      <span style="font-size: 16px;">🖊️</span> New chat
     </button>
+    
+    <!-- Standard Options (Reference Photo Match!) -->
+    <div class="sidebar-option">
+      <span style="font-size: 16px;">🔍</span> Search chats
+    </div>
+    <div class="sidebar-option" style="margin-bottom: 12px;">
+      <span style="font-size: 16px;">👥</span> Library
+    </div>
     
     <!-- Conversations List -->
     <div class="thread-list" id="threads"></div>
     
-    <!-- Sidebar Footer Settings -->
+    <!-- Sidebar Profile Footer (Reference Photo Match!) -->
     <div class="sidebar-footer">
-      <button class="secondary" onclick="openSettingsModal()" style="width: 100%; justify-content: center; gap: 8px;">
-        ⚙️ Settings & Prompt
-      </button>
+      <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: #fff;">BW</div>
+          <span style="font-weight: 700; font-size: 13.5px; color: #fff;">bigwilliam</span>
+        </div>
+        <button onclick="openSettingsModal()" style="background: transparent; border: none; padding: 6px; cursor: pointer; color: var(--text); font-size: 18px;" title="Settings">⚙️</button>
+      </div>
     </div>
   </aside>
 
-  <!-- Central ChatGPT/Grok Chat Panel -->
+  <!-- Central ChatGPT/Grok/Gemini Chat Panel -->
   <main class="main-chat">
     
     <!-- Chat Head Header -->
@@ -478,31 +627,51 @@
       </div>
     </header>
     
-    <!-- Chat Log Box -->
-    <div class="chat-log" id="chatLog"></div>
+    <!-- Chat Body Viewport -->
+    <div class="chat-body-viewport" id="chatBodyViewport">
+      
+      <!-- Welcome Screen (Displays only if no conversation history is loaded!) -->
+      <div class="welcome-container" id="welcomeScreen">
+        <div class="welcome-title">
+          Hi bigwilliam, <span class="gradient-text">what's the move?</span>
+          <span class="sparkle-icon">✦</span>
+        </div>
+      </div>
+      
+      <!-- Chat Log Box -->
+      <div class="chat-log hidden" id="chatLog"></div>
+      
+    </div>
     
-    <!-- Bottom Message Input Composer (Integrated Send Arrow & Expanded Size!) -->
+    <!-- Bottom Message Input Composer (Floating Capsule Pill!) -->
     <div class="composer-container">
-      <div class="composer">
-        <div class="input-wrapper">
-          <textarea id="message" placeholder="Ask BIGWILLIAM to research, draw, calculate, or solve tasks..."></textarea>
-          <!-- Styled Tappable Send Arrow Button Inside the Textarea Space -->
-          <button class="send-arrow-btn" onclick="sendMessage()" title="Send Message">
+      <div class="composer-capsule">
+        <!-- Capsule Left Plus Button -->
+        <button class="capsule-btn-plus" onclick="startNewChat()">+</button>
+        
+        <!-- Textarea input -->
+        <textarea id="message" placeholder="Ask BIGWILLIAM..."></textarea>
+        
+        <!-- Right Action icons -->
+        <div class="capsule-right-actions">
+          <button class="capsule-btn-mic" title="Voice Input">🎙️</button>
+          <button class="send-arrow-btn" onclick="sendMessage()" title="Send">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <line x1="22" y1="2" x2="11" y2="13"></line>
               <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
             </svg>
           </button>
         </div>
-        <div class="composer-actions">
-          <div class="status" id="configStatus">Initializing unified machine…</div>
-          <div class="status" style="font-size: 11px; color: var(--muted); font-weight: 500;">Press Enter to Send</div>
-        </div>
+      </div>
+      
+      <div class="composer-status-bar">
+        <div class="status" id="configStatus" style="font-size: 11px;">Initializing unified machine…</div>
+        <div class="status" style="font-size: 11px; color: var(--muted); font-weight: 500;">Press Enter to Send</div>
       </div>
     </div>
   </main>
 
-  <!-- Settings & Custom Instructions Modal (ChatGPT Style!) -->
+  <!-- Settings & Custom Instructions Modal -->
   <div id="settingsModal" class="modal-overlay hidden">
     <div class="modal-card">
       <div class="modal-title">Custom Instructions & Brain</div>
@@ -586,7 +755,7 @@ async function api(path, options = {}) {
   return data;
 }
 
-// Collapsible Left Sidebar Function (ChatGPT/Grok Style!)
+// Collapsible Left Sidebar Function (ChatGPT/Grok/Gemini Style!)
 function toggleSidebar() {
   const sidebar = document.getElementById('appSidebar');
   const backdrop = document.getElementById('sidebarBackdrop');
@@ -607,6 +776,13 @@ function openSettingsModal() {
     document.getElementById('agentTemp').value = masterAgent.temperature;
   }
   document.getElementById('settingsModal').classList.remove('hidden');
+}
+
+function removeBackdrop() {
+  const sidebar = document.getElementById('appSidebar');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  sidebar.classList.remove('show');
+  backdrop.classList.remove('show');
 }
 
 function closeSettingsModal() {
@@ -727,32 +903,18 @@ function renderThreads() {
 
 async function renderMessages(threadId) {
   const log = document.getElementById('chatLog');
-  log.innerHTML = '';
+  const welcome = document.getElementById('welcomeScreen');
   
   if (!threadId) {
-    // Initial friendly instructions for BIGWILLIAM AI
-    log.innerHTML = `
-      <div class="msg-container assistant">
-        <div class="msg-author">BIGWILLIAM (AI Unified Intelligence)</div>
-        <div class="msg assistant">
-          Hello <strong>bigwilliam</strong>!
-          <br><br>
-          I am your <strong>Unified Autonomous AI Terminal</strong>, fully loaded and styled identical to premium systems like ChatGPT and Grok.
-          <br><br>
-          Based on whatever task you type below, I will <strong>automatically and autonomously choose the correct cognitive tool</strong> to execute it on my own:
-          <br><br>
-          <ul>
-            <li><strong>Want an image?</strong> Just say <em>"Draw a futuristic city"</em> (Auto-selects Pollinations AI art engine!).</li>
-            <li><strong>Want deep, multi-perspective search?</strong> Just say <em>"Deep research on the latest advances in nuclear fusion"</em> (Auto-scrapes multiple pages, and compiles tables!).</li>
-            <li><strong>Want live online facts?</strong> Just say <em>"Search web for latest OpenAI updates"</em> (Auto-selects DuckDuckGo search!).</li>
-            <li><strong>Want math?</strong> Just say <em>"Calculate (125 * 30) + 1500"</em> (Auto-selects Python calculator!).</li>
-          </ul>
-          Type any command below, and let's begin!
-        </div>
-      </div>
-    `;
+    // Show beautiful welcome title screen (Reference Photo Match!)
+    welcome.classList.remove('hidden');
+    log.classList.add('hidden');
     return;
   }
+  
+  welcome.classList.add('hidden');
+  log.classList.remove('hidden');
+  log.innerHTML = '';
   
   const messages = await api(`/api/threads/${threadId}/messages`);
   messages.forEach(m => {
@@ -798,22 +960,14 @@ async function setupUnifiedSession() {
 async function startNewChat() {
   currentThreadId = null;
   await renderMessages(null);
-  
-  const sidebar = document.getElementById('appSidebar');
-  const backdrop = document.getElementById('sidebarBackdrop');
-  sidebar.classList.remove('show');
-  backdrop.classList.remove('show');
+  removeBackdrop();
 }
 
 async function selectThread(id) {
   currentThreadId = id;
   renderThreads();
   await renderMessages(id);
-  
-  const sidebar = document.getElementById('appSidebar');
-  const backdrop = document.getElementById('sidebarBackdrop');
-  sidebar.classList.remove('show');
-  backdrop.classList.remove('show');
+  removeBackdrop();
 }
 
 async function sendMessage() {
@@ -821,6 +975,11 @@ async function sendMessage() {
   const message = box.value.trim();
   if (!message || !currentAgentId) return;
   const log = document.getElementById('chatLog');
+  const welcome = document.getElementById('welcomeScreen');
+  
+  // Hide welcome, show chat log immediately on first message!
+  welcome.classList.add('hidden');
+  log.classList.remove('hidden');
   
   log.insertAdjacentHTML('beforeend', `
     <div class="msg-container user">
@@ -874,11 +1033,10 @@ async function sendMessage() {
   }
 }
 
-// On mobile or desktop, pressing Enter directly sends the message (Ctrl/Cmd+Enter is no longer required!)
-// Shift+Enter inserts a clean newline.
+// Enter key submit
 document.getElementById('message').addEventListener('keydown', function(e) {
   if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault(); // Prevent standard newline insertion
+    e.preventDefault();
     sendMessage();
   }
 });
