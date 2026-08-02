@@ -1959,9 +1959,12 @@ def chat_with_agent_simulator(agent: Dict[str, Any], history: List[Dict[str, str
 
     # Conversational messages: SEND TO LIVE FREE LLM7.IO OPENAI-COMPATIBLE API!
     try:
+        # Keep only the last 5 messages from history to keep it blazing fast and avoid context-limit block errors!
+        limited_history = history[-5:] if len(history) > 5 else history
+        
         # Build payload with system prompt and history
         messages = [{"role": "system", "content": agent["system_prompt"]}]
-        messages.extend(history)
+        messages.extend(limited_history)
         
         headers = {
             "Content-Type": "application/json",
