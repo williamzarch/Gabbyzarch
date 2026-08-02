@@ -342,6 +342,36 @@
       border-color: var(--accent-2);
     }
 
+    /* 📋 Copy to Clipboard Button inside Assistant message bubble */
+    .msg-copy-btn {
+      position: absolute;
+      left: 140px;
+      bottom: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      color: #10b981;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .msg-copy-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: #10b981;
+    }
+
+    /* 🗑️ Trash Button hover for Thread Delete */
+    .thread-item:hover .delete-thread-btn {
+      opacity: 1 !important;
+      color: #f43f5e !important;
+    }
+
     /* Welcome Screen */
     .welcome-container {
       flex: 1;
@@ -1075,11 +1105,49 @@ function renderThreads() {
   threads.forEach(thread => {
     const active = thread.id === currentThreadId ? 'active' : '';
     wrap.insertAdjacentHTML('beforeend', `
-      <div class="thread-item ${active}" onclick="selectThread('${thread.id}')">
-        <div class="thread-title">${escapeHtml(thread.title || 'Untitled Session')}</div>
-        <div class="thread-time">${new Date(thread.updated_at).toLocaleDateString()}</div>
+      <div class="thread-item ${active}" onclick="selectThread('${thread.id}')" style="position: relative; padding-right: 40px;">
+        <div>
+          <div class="thread-title">${escapeHtml(thread.title || 'Untitled Session')}</div>
+          <div class="thread-time">${new Date(thread.updated_at).toLocaleDateString()}</div>
+        </div>
+        <button class="delete-thread-btn" onclick="deleteThread(event, '${thread.id}')" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: transparent; border: none; cursor: pointer; font-size: 14px; opacity: 0; padding: 4px; transition: all 0.2s ease;" title="Delete Conversation">
+          🗑️
+        </button>
       </div>
     `);
+  });
+}
+
+async function deleteThread(event, id) {
+  event.stopPropagation();
+  if (!confirm("Are you sure you want to permanently delete this conversation history?")) return;
+  try {
+    await api(`/api/threads/${id}`, { method: 'DELETE' });
+    if (currentThreadId === id) {
+      currentThreadId = null;
+      renderMessages(null);
+    }
+    threads = await api('/api/threads');
+    renderThreads();
+  } catch (e) {
+    alert("Failed to delete chat: " + e.message);
+  }
+}
+
+function copyMessage(btn, encodedText) {
+  const text = decodeURIComponent(encodedText);
+  navigator.clipboard.writeText(text).then(() => {
+    const originalText = btn.innerHTML;
+    btn.innerHTML = "📋 Copied!";
+    btn.style.color = "#34d399";
+    btn.style.borderColor = "#34d399";
+    setTimeout(() => {
+      btn.innerHTML = originalText;
+      btn.style.color = "";
+      btn.style.borderColor = "";
+    }, 1500);
+  }).catch(err => {
+    alert("Failed to copy text: " + err);
   });
 }
 
@@ -1103,10 +1171,13 @@ async function renderMessages(threadId) {
     const isUser = m.role === 'user';
     const author = isUser ? 'bigwilliam (User)' : 'BIGWILLIAM (AI)';
     
-    // Embed a beautiful "🔊 Speak Answer" button inside the AI assistant chat bubbles!
+    // Embed beautiful "🔊 Speak Answer" and "📋 Copy Text" buttons inside the AI assistant chat bubbles!
     const speakBtnHtml = isUser ? "" : `
       <button class="msg-speak-btn" onclick="speakMessage(this, '${encodeURIComponent(m.content)}')">
         🔊 Speak Answer
+      </button>
+      <button class="msg-copy-btn" onclick="copyMessage(this, '${encodeURIComponent(m.content)}')">
+        📋 Copy Text
       </button>
     `;
     
@@ -1301,10 +1372,13 @@ async function sendMessage() {
     });
     currentThreadId = result.thread_id;
     
-    // Embed a beautiful "🔊 Speak Answer" button inside the AI assistant chat bubbles!
+    // Embed beautiful "🔊 Speak Answer" and "📋 Copy Text" buttons inside the AI assistant chat bubbles!
     const speakBtnHtml = `
       <button class="msg-speak-btn" onclick="speakMessage(this, '${encodeURIComponent(result.answer)}')">
         🔊 Speak Answer
+      </button>
+      <button class="msg-copy-btn" onclick="copyMessage(this, '${encodeURIComponent(result.answer)}')">
+        📋 Copy Text
       </button>
     `;
     

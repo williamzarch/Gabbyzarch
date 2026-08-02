@@ -1740,6 +1740,17 @@ def thread_messages(thread_id: str):
     return list_thread_messages(thread_id)
 
 
+@app.delete("/api/threads/{thread_id}")
+def delete_thread(thread_id: str):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM messages WHERE thread_id=?", (thread_id,))
+    cur.execute("DELETE FROM threads WHERE id=?", (thread_id,))
+    conn.commit()
+    conn.close()
+    return {"status": "success", "deleted_thread": thread_id}
+
+
 @app.post("/api/chat")
 def chat(payload: ChatRequest, request: Request):
     agent = get_agent(payload.agent_id)
