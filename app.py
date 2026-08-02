@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional
 
 import requests
 from bs4 import BeautifulSoup
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -33,6 +33,7 @@ class Settings:
     title = "BIGWILLIAM"
     admin_token = os.getenv("APP_ADMIN_TOKEN", "")
     access_key = os.getenv("APP_ACCESS_KEY", "")
+    tavily_key = os.getenv("TAVILY_API_KEY", "")
 
 
 settings = Settings()
@@ -305,31 +306,58 @@ def tool_search_web(args: Dict[str, Any]) -> str:
         raise ValueError("query is required")
     results = []
     
-    try:
-        headers = {"User-Agent": "Mozilla/5.0 bigwilliam/1.0"}
-        resp = requests.get(
-            "https://html.duckduckgo.com/html/",
-            params={"q": query},
-            headers=headers,
-            timeout=20,
-        )
-        resp.raise_for_status()
-        if "Bots use DuckDuckGo" not in resp.text:
-            soup = BeautifulSoup(resp.text, "html.parser")
-            for item in soup.select(".result")[:5]:
-                a = item.select_one(".result__a")
-                snippet = item.select_one(".result__snippet")
-                if not a:
-                    continue
-                results.append(
-                    {
-                        "title": a.get_text(" ", strip=True),
-                        "url": a.get("href", ""),
-                        "snippet": snippet.get_text(" ", strip=True) if snippet else "",
-                    }
-                )
-    except Exception:
-        pass
+    # 🌟 UPPERGRADE TAVILY SEARCH (Runs automatically if TAVILY_API_KEY is configured!)
+    if settings.tavily_key:
+        try:
+            print(f"Executing Tavily API Search for: {query}")
+            resp = requests.post(
+                "https://api.tavily.com/search",
+                json={
+                    "api_key": settings.tavily_key,
+                    "query": query,
+                    "search_depth": "advanced",
+                    "max_results": 5
+                },
+                timeout=15
+            )
+            if resp.ok:
+                tavily_data = resp.json()
+                for r in tavily_data.get("results", []):
+                    results.append({
+                        "title": r.get("title", "Search Result"),
+                        "url": r.get("url", ""),
+                        "snippet": r.get("content", "")
+                    })
+        except Exception as e:
+            print(f"Tavily search failed, falling back: {e}")
+
+    # Fallback duckduckgo scraper if Tavily key is absent or fails
+    if not results:
+        try:
+            headers = {"User-Agent": "Mozilla/5.0 bigwilliam/1.0"}
+            resp = requests.get(
+                "https://html.duckduckgo.com/html/",
+                params={"q": query},
+                headers=headers,
+                timeout=20,
+            )
+            resp.raise_for_status()
+            if "Bots use DuckDuckGo" not in resp.text:
+                soup = BeautifulSoup(resp.text, "html.parser")
+                for item in soup.select(".result")[:5]:
+                    a = item.select_one(".result__a")
+                    snippet = item.select_one(".result__snippet")
+                    if not a:
+                        continue
+                    results.append(
+                        {
+                            "title": a.get_text(" ", strip=True),
+                            "url": a.get("href", ""),
+                            "snippet": snippet.get_text(" ", strip=True) if snippet else "",
+                        }
+                    )
+        except Exception:
+            pass
 
     if not results:
         q_low = query.lower()
@@ -1077,6 +1105,18 @@ def delete_agent(agent_id: int, request: Request):
     conn.commit()
     conn.close()
     return {"deleted": True}
+
+
+# --- NATIVE FILE UPLOAD & ANALYSIS API (CLIP📎 FEATURE SUPPORT!) ---
+@app.post("/api/upload")
+async def upload_file(file: UploadFile = File(...)):
+    contents = await file.read()
+    try:
+        # Decodes the uploaded file natively as text (UTF-8)
+        text_content = contents.decode("utf-8")
+        return {"filename": file.filename, "text": text_content}
+    except UnicodeDecodeError:
+        return {"error": "Only text-readable files (.txt, .csv, .json, .md) are supported at this time."}
 
 
 @app.exception_handler(Exception)

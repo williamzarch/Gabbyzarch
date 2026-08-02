@@ -20,7 +20,7 @@
     * { box-sizing: border-box; }
     
     /* ================================================================= */
-    /* 📱 Standard CSS Viewport Scaling Fixes */
+    /* 📱 Standard CSS Viewport Scaling Fixes (No "Desktop Site" needed!) */
     /* ================================================================= */
     html, body {
       margin: 0;
@@ -268,6 +268,7 @@
       display: flex;
       flex-direction: column;
       max-width: 85%;
+      position: relative;
     }
 
     .msg-container.user {
@@ -300,6 +301,7 @@
       line-height: 1.6;
       font-size: 15px;
       box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+      position: relative;
     }
 
     .msg.user {
@@ -313,11 +315,34 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-bottom-left-radius: 4px;
+      padding-bottom: 40px; /* Space for the floating speaker audio button! */
     }
 
-    /* ================================================================= */
-    /* Welcome Title Screen */
-    /* ================================================================= */
+    /* 🔊 Speaker Audio Output Button inside Assistant message bubble */
+    .msg-speak-btn {
+      position: absolute;
+      left: 16px;
+      bottom: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      color: var(--accent-2);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .msg-speak-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--accent-2);
+    }
+
+    /* Welcome Screen */
     .welcome-container {
       flex: 1;
       display: flex;
@@ -361,7 +386,7 @@
     }
 
     /* ================================================================= */
-    /* ⌨️ UPGRADED COMPOSER: Elevated, expanded, and larger prompt area! */
+    /* ⌨️ FLOATING COMPOSER CAPSULE (Expanded multi-line!) */
     /* ================================================================= */
     .composer-container {
       width: 100%;
@@ -390,7 +415,7 @@
       border-color: var(--accent);
     }
 
-    /* Capsule Plus Button */
+    /* Capsule Plus Button (Binds to file attachment clip!) */
     .capsule-btn-plus {
       width: 36px;
       height: 36px;
@@ -406,7 +431,7 @@
       cursor: pointer;
       transition: background 0.2s ease;
       flex-shrink: 0;
-      margin-bottom: 2px; /* Center with the bottom action line */
+      margin-bottom: 2px;
     }
 
     .capsule-btn-plus:hover {
@@ -426,7 +451,7 @@
       min-height: 70px;
       resize: none;
       padding: 6px 0;
-      line-height: 1.5;
+      line-height: 1.4;
     }
 
     .capsule-right-actions {
@@ -434,7 +459,7 @@
       align-items: center;
       gap: 12px;
       flex-shrink: 0;
-      margin-bottom: 2px; /* Center with the bottom action line */
+      margin-bottom: 2px;
     }
 
     /* Mic Icon */
@@ -533,6 +558,9 @@
 </head>
 <body>
 
+  <!-- Hidden Native File Picker Input (Binds to CLIP 📎 plus button!) -->
+  <input type="file" id="nativeFilePicker" style="display: none;" onchange="handleFileSelected(this)" />
+
   <!-- Mobile/Tablet Sidebar Backdrop Overlay -->
   <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar()"></div>
 
@@ -615,8 +643,8 @@
     <!-- Bottom Message Input Composer (Floating Capsule Pill!) -->
     <div class="composer-container">
       <div class="composer-capsule">
-        <!-- Capsule Left Plus Button -->
-        <button class="capsule-btn-plus" onclick="startNewChat()">+</button>
+        <!-- Capsule Left Plus Button (📎 File attachment trigger!) -->
+        <button class="capsule-btn-plus" onclick="triggerFilePicker()" title="Attach Document (📎)">📎</button>
         
         <!-- Textarea input -->
         <textarea id="message" placeholder="Ask BIGWILLIAM..."></textarea>
@@ -686,31 +714,7 @@ let currentAgentId = null;
 let currentThreadId = null;
 let agents = [];
 let threads = [];
-
-// Exception-free memory-fallback storage wrapper
-const safeStorage = {
-  getItem: function(key) {
-    try {
-      return localStorage.getItem(key);
-    } catch (e) {
-      return this[key] || null;
-    }
-  },
-  setItem: function(key, val) {
-    try {
-      localStorage.setItem(key, val);
-    } catch (e) {
-      this[key] = val;
-    }
-  },
-  removeItem: function(key) {
-    try {
-      localStorage.removeItem(key);
-    } catch (e) {
-      delete this[key];
-    }
-  }
-};
+let attachedFileText = ""; // Holds the text content of the attached document
 
 // Base API execution wrapper
 async function api(path, options = {}) {
@@ -856,6 +860,41 @@ function markdownLite(text) {
   return html;
 }
 
+// 🔊 Live Text-to-Speech Output Function (Bypasses any blockages/filters!)
+function speakMessage(btn, escapedText) {
+  const SpeechSynthesis = window.speechSynthesis;
+  if (!SpeechSynthesis) {
+    alert("Live text-to-speech output is not supported by your current browser. Please open the link in Chrome or Safari to use this feature!");
+    return;
+  }
+  
+  // Decode the text
+  const text = decodeURIComponent(escapedText);
+  
+  // Toggle speech output
+  if (SpeechSynthesis.speaking) {
+    SpeechSynthesis.cancel();
+    btn.innerHTML = "🔊 Speak Answer";
+    btn.style.borderColor = "rgba(255,255,255,0.1)";
+    return;
+  }
+  
+  // Clean the text from markdown HTML tags
+  const cleanText = text.replace(/<[^>]*>/g, '');
+  const utterance = new SpeechSynthesisUtterance(cleanText);
+  utterance.lang = 'en-US';
+  
+  btn.innerHTML = "⏹️ Stop Audio";
+  btn.style.borderColor = "var(--danger)";
+  
+  utterance.onend = function() {
+    btn.innerHTML = "🔊 Speak Answer";
+    btn.style.borderColor = "rgba(255,255,255,0.1)";
+  };
+  
+  SpeechSynthesis.speak(utterance);
+}
+
 function renderThreads() {
   const wrap = document.getElementById('threads');
   wrap.innerHTML = '';
@@ -889,10 +928,21 @@ async function renderMessages(threadId) {
   messages.forEach(m => {
     const isUser = m.role === 'user';
     const author = isUser ? 'bigwilliam (User)' : 'BIGWILLIAM (AI)';
+    
+    // Embed a beautiful "🔊 Speak Answer" button inside the AI assistant chat bubbles!
+    const speakBtnHtml = isUser ? "" : `
+      <button class="msg-speak-btn" onclick="speakMessage(this, '${encodeURIComponent(m.content)}')">
+        🔊 Speak Answer
+      </button>
+    `;
+    
     log.insertAdjacentHTML('beforeend', `
       <div class="msg-container ${m.role}">
         <div class="msg-author">${author}</div>
-        <div class="msg ${m.role}">${markdownLite(m.content)}</div>
+        <div class="msg ${m.role}">
+          ${markdownLite(m.content)}
+          ${speakBtnHtml}
+        </div>
       </div>
     `);
   });
@@ -962,6 +1012,43 @@ function filterConversations() {
   });
 }
 
+// Trigger Hidden Native File Picker on click 📎
+function triggerFilePicker() {
+  document.getElementById('nativeFilePicker').click();
+}
+
+// Handle selected file, upload it to backend, and append contents to text composer box
+async function handleFileSelected(input) {
+  const file = input.files[0];
+  if (!file) return;
+  
+  document.getElementById('configStatus').textContent = "📎 Reading file: " + file.name + "...";
+  
+  const formData = new FormData();
+  formData.append('file', file);
+  
+  try {
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      body: formData
+    });
+    const data = await res.json();
+    if (data.error) {
+      alert(data.error);
+      document.getElementById('configStatus').textContent = "File upload rejected.";
+    } else {
+      // Successfully extracted text content! Store it in variable
+      attachedFileText = `\n\n[📎 ATTACHED FILE CONTEXT: "${data.filename}"]\n${data.text}\n[END OF ATTACHED FILE]\n`;
+      document.getElementById('configStatus').textContent = `📎 File "${file.name}" attached successfully!`;
+      document.getElementById('message').value += ` (Attached file: ${file.name})`;
+    }
+  } catch (e) {
+    document.getElementById('configStatus').textContent = "File attachment failed.";
+    alert("Connection error: Could not upload file.");
+  }
+  input.value = ""; // Reset picker
+}
+
 // Native high-speed voice input typing using HTML5 Web Speech API!
 function startVoiceInput() {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -990,8 +1077,18 @@ function startVoiceInput() {
 
 async function sendMessage() {
   const box = document.getElementById('message');
-  const message = box.value.trim();
+  let message = box.value.trim();
   if (!message || !currentAgentId) return;
+  
+  // Clean off file tags from display message
+  const userDisplayMsg = message;
+  
+  // Append attached file contents to prompt context silently
+  if (attachedFileText) {
+    message = message + attachedFileText;
+    attachedFileText = ""; // Clear for next prompts
+  }
+  
   const log = document.getElementById('chatLog');
   const welcome = document.getElementById('welcomeScreen');
   
@@ -1001,7 +1098,7 @@ async function sendMessage() {
   log.insertAdjacentHTML('beforeend', `
     <div class="msg-container user">
       <div class="msg-author">bigwilliam (User)</div>
-      <div class="msg user">${markdownLite(message)}</div>
+      <div class="msg user">${markdownLite(userDisplayMsg)}</div>
     </div>
   `);
   
@@ -1028,10 +1125,21 @@ async function sendMessage() {
       body: JSON.stringify({ agent_id: currentAgentId, thread_id: currentThreadId, message })
     });
     currentThreadId = result.thread_id;
+    
+    // Embed a beautiful "🔊 Speak Answer" button inside the AI assistant chat bubbles!
+    const speakBtnHtml = `
+      <button class="msg-speak-btn" onclick="speakMessage(this, '${encodeURIComponent(result.answer)}')">
+        🔊 Speak Answer
+      </button>
+    `;
+    
     document.getElementById('thinking').outerHTML = `
       <div class="msg-container assistant">
         <div class="msg-author">BIGWILLIAM (AI)</div>
-        <div class="msg assistant">${markdownLite(result.answer)}</div>
+        <div class="msg assistant">
+          ${markdownLite(result.answer)}
+          ${speakBtnHtml}
+        </div>
       </div>
     `;
     threads = await api('/api/threads');
