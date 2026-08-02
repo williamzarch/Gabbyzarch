@@ -1705,6 +1705,16 @@ def update_agent(agent_id: int, payload: AgentUpdate, request: Request):
     return get_agent(agent_id)
 
 
+def extract_target(text: str) -> str:
+    text_clean = text.replace("http://", "").replace("https://", "")
+    words = text_clean.split()
+    for w in words:
+        w_clean = w.strip(".,;:?!'\"()[]{}")
+        if "." in w_clean and not w_clean.endswith("."):
+            return w_clean
+    return ""
+
+
 @app.get("/api/threads")
 def list_threads(agent_id: Optional[int] = None):
     conn = get_db()
@@ -1728,8 +1738,78 @@ def chat(payload: ChatRequest, request: Request):
     agent = get_agent(payload.agent_id)
     thread_id = ensure_thread(payload.agent_id, payload.thread_id, payload.thread_title, payload.message)
     save_message(thread_id, "user", payload.message)
-    history = list_thread_messages(thread_id)
     
+    # --- AUTONOMOUS "B-STYLE" RECONNAISSANCE & COGNITIVE TOOL INTEGRATION ---
+    message_lower = payload.message.lower()
+    auto_recon_data = ""
+    
+    if any(k in message_lower for k in ["locate ip", "ip geolocation", "track ip", "geoip", "where is ip"]):
+        target = extract_target(payload.message)
+        if target:
+            res = execute_tool("ip_locator", {"ip_or_domain": target})
+            auto_recon_data = f"\n\n[AUTONOMOUS SYSTEM TELEMETRY]: Geolocation lookup results for '{target}':\n{res}"
+            
+    elif any(k in message_lower for k in ["scan port", "port scan", "scan ports", "portscanner"]):
+        target = extract_target(payload.message)
+        if target:
+            res = execute_tool("port_scanner", {"target": target})
+            auto_recon_data = f"\n\n[AUTONOMOUS SYSTEM TELEMETRY]: TCP connect port scan results for '{target}':\n{res}"
+            
+    elif any(k in message_lower for k in ["subdomain", "find subdomains", "subfinder", "dns recon"]):
+        target = extract_target(payload.message)
+        if target:
+            res = execute_tool("subdomain_finder", {"domain": target})
+            auto_recon_data = f"\n\n[AUTONOMOUS SYSTEM TELEMETRY]: Passive subdomain discovery results (crt.sh) for '{target}':\n{res}"
+            
+    elif any(k in message_lower for k in ["analyze headers", "security headers", "scan website", "http headers", "headers scan"]):
+        target = extract_target(payload.message)
+        if target:
+            res = execute_tool("headers_analyzer", {"url": target})
+            auto_recon_data = f"\n\n[AUTONOMOUS SYSTEM TELEMETRY]: HTTP response response headers and security audit results for '{target}':\n{res}"
+            
+    elif any(k in message_lower for k in ["dns lookup", "nslookup", "dns record", "resolve dns"]):
+        target = extract_target(payload.message)
+        record_type = "A"
+        for r_t in ["MX", "TXT", "CNAME", "NS", "AAAA", "A"]:
+            if r_t in payload.message.upper():
+                record_type = r_t
+                break
+        if target:
+            res = execute_tool("dns_lookup", {"domain": target, "type": record_type})
+            auto_recon_data = f"\n\n[AUTONOMOUS SYSTEM TELEMETRY]: DNS ({record_type}) query results for '{target}':\n{res}"
+            
+    elif any(k in message_lower for k in ["whois", "domain owner", "registrar info", "whois lookup"]):
+        target = extract_target(payload.message)
+        if target:
+            res = execute_tool("whois_lookup", {"domain": target})
+            auto_recon_data = f"\n\n[AUTONOMOUS SYSTEM TELEMETRY]: WHOIS registry results for '{target}':\n{res}"
+            
+    elif any(k in message_lower for k in ["search web for", "google for", "find online about"]):
+        query = payload.message
+        for k in ["search web for", "search for", "google for", "look up", "find online about"]:
+            if k in message_lower:
+                idx = message_lower.find(k) + len(k)
+                query = payload.message[idx:].strip()
+                break
+        res = execute_tool("search_web", {"query": query})
+        auto_recon_data = f"\n\n[AUTONOMOUS SYSTEM TELEMETRY]: Web search results for '{query}':\n{res}"
+        
+    elif any(k in message_lower for k in ["deep research on", "deeply investigate", "genspark on"]):
+        topic = payload.message
+        for k in ["research about", "research on", "deep search for", "deep search on", "investigate", "deeply look into"]:
+            if k in message_lower:
+                idx = message_lower.find(k) + len(k)
+                topic = payload.message[idx:].strip()
+                break
+        res = execute_tool("deep_research", {"topic": topic})
+        auto_recon_data = f"\n\n[AUTONOMOUS SYSTEM TELEMETRY]: Deep research report on '{topic}':\n{res}"
+
+    # Get standard history
+    history = list_thread_messages(thread_id)
+    if auto_recon_data and history:
+        # Append the fetched data on-the-fly to the last user message so the live LLM has it immediately!
+        history[-1]["content"] += auto_recon_data
+        
     custom_key = request.headers.get("x-openai-key", "").strip()
     custom_base = request.headers.get("x-openai-base-url", "").strip()
     
