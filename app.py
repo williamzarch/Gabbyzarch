@@ -42,7 +42,7 @@ class Settings:
     if not _raw_api_key or "your_api" in _raw_api_key.lower() or "placeholder" in _raw_api_key.lower():
         api_key = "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"
         base_url = "https://openrouter.ai/api/v1"
-        default_model = "meta-llama/llama-3.1-70b-instruct:free"
+        default_model = "openai/gpt-oss-20b:free"
     else:
         api_key = _raw_api_key
         base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
@@ -257,10 +257,10 @@ def init_db() -> None:
             ]
             updated_tools = list(set(tools + new_tools))
             
-            # Auto-migrate old default model name to OpenRouter's Free Llama model name
+            # Auto-migrate old default model name to OpenRouter's Free working model name
             current_model = row["model"]
-            if current_model == "gpt-4o-mini":
-                current_model = "meta-llama/llama-3.1-70b-instruct:free"
+            if current_model in ["gpt-4o-mini", "meta-llama/llama-3.1-70b-instruct:free", "meta-llama/llama-3.3-70b-instruct:free"]:
+                current_model = "openai/gpt-oss-20b:free"
                 
             cur.execute("UPDATE agents SET enabled_tools=?, model=? WHERE id=?", (json.dumps(updated_tools), current_model, row["id"]))
         conn.commit()
