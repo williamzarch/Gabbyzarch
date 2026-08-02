@@ -20,7 +20,7 @@
     * { box-sizing: border-box; }
     
     /* ================================================================= */
-    /* 📱 Standard CSS Viewport Scaling Fixes (No more "Desktop Site" required!) */
+    /* 📱 Standard CSS Viewport Scaling Fixes */
     /* ================================================================= */
     html, body {
       margin: 0;
@@ -361,7 +361,7 @@
     }
 
     /* ================================================================= */
-    /* FLOATING COMPOSER CAPSULE */
+    /* ⌨️ UPGRADED COMPOSER: Elevated, expanded, and larger prompt area! */
     /* ================================================================= */
     .composer-container {
       width: 100%;
@@ -375,12 +375,12 @@
 
     .composer-capsule {
       display: flex;
-      align-items: center;
+      align-items: flex-end; /* Align actions at the bottom as typing expands! */
       background: rgba(255, 255, 255, 0.04);
       backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 99px; /* Absolute pill shape! */
-      padding: 8px 10px 8px 14px;
+      border-radius: 24px; /* Rounded box shape to accommodate multi-line typing! */
+      padding: 12px 14px;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
       gap: 12px;
       transition: border-color 0.2s ease;
@@ -390,7 +390,7 @@
       border-color: var(--accent);
     }
 
-    /* Capsule Plus Button (Left) */
+    /* Capsule Plus Button */
     .capsule-btn-plus {
       width: 36px;
       height: 36px;
@@ -406,13 +406,14 @@
       cursor: pointer;
       transition: background 0.2s ease;
       flex-shrink: 0;
+      margin-bottom: 2px; /* Center with the bottom action line */
     }
 
     .capsule-btn-plus:hover {
       background: rgba(255, 255, 255, 0.12);
     }
 
-    /* Capsule Textarea */
+    /* 📝 SPACIOUS MULTI-LINE PROMPT BOX: Fully expanded, never over-reduced! */
     .composer-capsule textarea {
       flex: 1;
       background: transparent;
@@ -420,12 +421,12 @@
       border: none;
       outline: none;
       font-family: inherit;
-      font-size: 15px; /* Larger text for easier phone typing */
-      height: 24px;
-      min-height: 24px;
+      font-size: 15px; /* Larger, readable text */
+      height: 70px; /* Spacious 70px typing height! */
+      min-height: 70px;
       resize: none;
-      padding: 2px 0 0 0;
-      line-height: 1.4;
+      padding: 6px 0;
+      line-height: 1.5;
     }
 
     .capsule-right-actions {
@@ -433,9 +434,10 @@
       align-items: center;
       gap: 12px;
       flex-shrink: 0;
+      margin-bottom: 2px; /* Center with the bottom action line */
     }
 
-    /* Mic Icon (Middle Right) */
+    /* Mic Icon */
     .capsule-btn-mic {
       background: transparent;
       border: none;
@@ -452,7 +454,7 @@
       color: #fff;
     }
 
-    /* Send Arrow (Right) */
+    /* Send Arrow */
     .send-arrow-btn {
       width: 38px;
       height: 38px;
