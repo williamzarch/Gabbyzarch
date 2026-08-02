@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>BIGWILLIAM AI Unified Terminal</title>
   <style>
     :root {
@@ -19,15 +19,24 @@
     }
     * { box-sizing: border-box; }
     
-    body {
+    /* ================================================================= */
+    /* 📱 Standard CSS Viewport Scaling Fixes (No more "Desktop Site" required!) */
+    /* ================================================================= */
+    html, body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh; /* Modern dynamic viewport height for mobile browsers */
       background: var(--bg);
       color: var(--text);
-      height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    body {
       display: flex;
       flex-direction: row;
-      overflow: hidden;
     }
 
     /* Scrollbars */
@@ -37,11 +46,12 @@
     ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
     /* ================================================================= */
-    /* 🗂️ ChatGPT / Gemini Style Collapsible Left Sidebar Layout */
+    /* 🗂️ left Sidebar Layout */
     /* ================================================================= */
     .sidebar {
       width: 260px;
-      height: 100vh;
+      height: 100%;
+      height: 100dvh;
       border-right: 1px solid var(--border);
       background: var(--sidebar-bg);
       display: flex;
@@ -89,6 +99,7 @@
       justify-content: flex-start;
       gap: 12px;
       transition: all 0.2s ease;
+      flex-shrink: 0;
     }
 
     .new-chat-btn:hover {
@@ -163,6 +174,7 @@
       background: rgba(11, 15, 25, 0.95);
       display: flex;
       align-items: center;
+      flex-shrink: 0;
     }
 
     /* ================================================================= */
@@ -170,11 +182,13 @@
     /* ================================================================= */
     .main-chat {
       flex: 1;
-      height: 100vh;
+      height: 100%;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       background: var(--bg);
       position: relative;
+      overflow: hidden;
     }
 
     .chat-head {
@@ -186,6 +200,7 @@
       align-items: center;
       justify-content: space-between;
       z-index: 10;
+      flex-shrink: 0;
     }
 
     .chat-head-left {
@@ -301,7 +316,7 @@
     }
 
     /* ================================================================= */
-    /* ✨ Gemini Centered Welcome Title Screen (Reference Photo Match!) */
+    /* Welcome Title Screen */
     /* ================================================================= */
     .welcome-container {
       flex: 1;
@@ -346,15 +361,16 @@
     }
 
     /* ================================================================= */
-    /* ⌨️ FLOATING COMPOSER CAPSULE (Reference Photo Match!) */
+    /* FLOATING COMPOSER CAPSULE */
     /* ================================================================= */
     .composer-container {
       width: 100%;
       max-width: 800px;
       margin: 0 auto;
-      padding: 0 24px 40px; /* Elevated high above the bezel! */
+      padding: 0 24px 34px; /* Elevated perfectly to sit above mobile bezels! */
       background: transparent;
       z-index: 10;
+      flex-shrink: 0;
     }
 
     .composer-capsule {
@@ -456,7 +472,7 @@
     .send-arrow-btn:hover {
       transform: scale(1.05);
       background: #9b7bfd;
-      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.6);
+      box-shadow: 0 4px 14px rgba(139, 92, 246, 0.6);
     }
 
     .composer-status-bar {
@@ -468,87 +484,28 @@
     }
 
     /* ================================================================= */
-    /* ⚙️ Custom Instructions / Settings Modal */
+    /* 📱 Standard Responsive Mobile Overrides */
     /* ================================================================= */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.7);
-      backdrop-filter: blur(8px);
-      z-index: 2000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-
-    .modal-card {
-      background: var(--sidebar-bg);
-      border: 1px solid var(--border);
-      max-width: 500px;
-      width: 100%;
-      border-radius: 20px;
-      padding: 28px;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-      border-top: 2px solid var(--accent);
-    }
-
-    .modal-title {
-      font-size: 18px;
-      font-weight: 800;
-      margin-bottom: 6px;
-      text-transform: uppercase;
-      color: #fff;
-    }
-
-    label {
-      display: block;
-      font-size: 11px;
-      color: var(--muted);
-      margin: 12px 0 4px;
-      font-weight: 600;
-      text-transform: uppercase;
-    }
-
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .btns {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    button.secondary {
-      background: #1e293b;
-      color: var(--text);
-      border: 1px solid var(--border);
-      box-shadow: none;
-    }
-
-    button.secondary:hover {
-      background: #273549;
-    }
-
-    /* Responsive Mobile Overrides */
     @media (max-width: 780px) {
+      body {
+        flex-direction: column !important;
+      }
+      
       .sidebar {
+        display: none !important; /* Hidden completely on mobile normal view */
         position: fixed !important;
-        left: -260px !important;
+        left: 0 !important;
         top: 0;
         bottom: 0;
-        height: 100vh;
+        height: 100% !important;
+        height: 100dvh !important;
         z-index: 1500;
+        width: 260px !important;
       }
 
-      /* Sliding open on mobile */
+      /* When sidebar class has .show, it is instantly displayed! */
       .sidebar.show {
-        left: 0 !important;
-        width: 260px !important;
+        display: flex !important;
       }
 
       .sidebar-backdrop {
@@ -563,6 +520,10 @@
       .sidebar-backdrop.show {
         display: block !important;
       }
+      
+      .welcome-title {
+        font-size: 28px !important; /* Scale down heading font size on mobile views */
+      }
     }
 
     .hidden { display: none !important; }
@@ -570,7 +531,7 @@
 </head>
 <body>
 
-  <!-- Mobile/Tablet Sidebar Backdrop -->
+  <!-- Mobile/Tablet Sidebar Backdrop Overlay -->
   <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar()"></div>
 
   <!-- Left Sidebar (Conversations History & Settings) -->
@@ -586,10 +547,16 @@
     </button>
     
     <!-- Standard Options (Reference Photo Match!) -->
-    <div class="sidebar-option">
+    <div class="sidebar-option" onclick="focusSearchInput()">
       <span style="font-size: 16px;">🔍</span> Search chats
     </div>
-    <div class="sidebar-option" style="margin-bottom: 12px;">
+    
+    <!-- Real-time dynamic search input inside sidebar -->
+    <div class="sidebar-search-container" id="sidebarSearchContainer" style="padding: 0 16px 8px; display: none;">
+      <input type="text" id="sidebarSearchInput" placeholder="Type to search..." oninput="filterConversations()" style="padding: 8px 12px; font-size: 13px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); color: #fff; width: 100%;" />
+    </div>
+    
+    <div class="sidebar-option" onclick="refreshThreads()">
       <span style="font-size: 16px;">👥</span> Library
     </div>
     
@@ -654,7 +621,7 @@
         
         <!-- Right Action icons -->
         <div class="capsule-right-actions">
-          <button class="capsule-btn-mic" title="Voice Input">🎙️</button>
+          <button class="capsule-btn-mic" onclick="startVoiceInput()" title="Live Voice Typing">🎙️</button>
           <button class="send-arrow-btn" onclick="sendMessage()" title="Send">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <line x1="22" y1="2" x2="11" y2="13"></line>
@@ -665,7 +632,7 @@
       </div>
       
       <div class="composer-status-bar">
-        <div class="status" id="configStatus" style="font-size: 11px;">Initializing unified machine…</div>
+        <div class="status" id="configStatus">Initializing unified machine…</div>
         <div class="status" style="font-size: 11px; color: var(--muted); font-weight: 500;">Press Enter to Send</div>
       </div>
     </div>
@@ -970,6 +937,55 @@ async function selectThread(id) {
   removeBackdrop();
 }
 
+function focusSearchInput() {
+  const container = document.getElementById('sidebarSearchContainer');
+  if (container.style.display === 'none') {
+    container.style.display = 'block';
+    document.getElementById('sidebarSearchInput').focus();
+  } else {
+    container.style.display = 'none';
+  }
+}
+
+function filterConversations() {
+  const q = document.getElementById('sidebarSearchInput').value.toLowerCase();
+  const items = document.querySelectorAll('.thread-item');
+  items.forEach(item => {
+    const title = item.querySelector('.thread-title').textContent.toLowerCase();
+    if (title.includes(q)) {
+      item.style.display = 'block';
+    } else {
+      item.style.display = 'none';
+    }
+  });
+}
+
+// Native high-speed voice input typing using HTML5 Web Speech API!
+function startVoiceInput() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    alert("Live voice input is not supported by your current browser. Please open the link in Chrome or Safari to use this feature!");
+    return;
+  }
+  
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+  
+  document.getElementById('configStatus').textContent = "🎙️ Listening to your voice... Speak now!";
+  recognition.start();
+  
+  recognition.onresult = function(event) {
+    const text = event.results[0][0].transcript;
+    document.getElementById('message').value = text;
+    document.getElementById('configStatus').textContent = "Voice input successfully captured!";
+  };
+  
+  recognition.onerror = function() {
+    document.getElementById('configStatus').textContent = "Voice input failed or microphone access denied.";
+  };
+}
+
 async function sendMessage() {
   const box = document.getElementById('message');
   const message = box.value.trim();
@@ -977,7 +993,6 @@ async function sendMessage() {
   const log = document.getElementById('chatLog');
   const welcome = document.getElementById('welcomeScreen');
   
-  // Hide welcome, show chat log immediately on first message!
   welcome.classList.add('hidden');
   log.classList.remove('hidden');
   
