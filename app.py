@@ -38,9 +38,9 @@ STATIC_DIR = BASE_DIR / "static"
 
 
 class Settings:
-    api_key = os.getenv("OPENAI_API_KEY", "")
-    base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
-    default_model = os.getenv("DEFAULT_MODEL", "gpt-4o-mini")
+    api_key = os.getenv("OPENAI_API_KEY", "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")
+    base_url = os.getenv("OPENAI_BASE_URL", "https://openrouter.ai/api/v1")
+    default_model = os.getenv("DEFAULT_MODEL", "meta-llama/llama-3.1-70b-instruct:free")
     host = os.getenv("APP_HOST", "0.0.0.0")
     # Bind to PORT (Railway default) or default to 8080 to align with EXPOSE!
     port = int(os.getenv("PORT", "8080"))
@@ -236,7 +236,7 @@ def init_db() -> None:
         conn.commit()
     else:
         # Migration: Ensure existing agents have the new security tools enabled
-        cur.execute("SELECT id, enabled_tools FROM agents")
+        cur.execute("SELECT id, enabled_tools, model FROM agents")
         rows = cur.fetchall()
         for row in rows:
             try:
@@ -249,7 +249,13 @@ def init_db() -> None:
                 "ip_locator", "dns_lookup", "headers_analyzer", "whois_lookup"
             ]
             updated_tools = list(set(tools + new_tools))
-            cur.execute("UPDATE agents SET enabled_tools=? WHERE id=?", (json.dumps(updated_tools), row["id"]))
+            
+            # Auto-migrate old default model name to OpenRouter's Free Llama model name
+            current_model = row["model"]
+            if current_model == "gpt-4o-mini":
+                current_model = "meta-llama/llama-3.1-70b-instruct:free"
+                
+            cur.execute("UPDATE agents SET enabled_tools=?, model=? WHERE id=?", (json.dumps(updated_tools), current_model, row["id"]))
         conn.commit()
     conn.close()
 
