@@ -384,35 +384,62 @@
     }
 
     .welcome-title {
-      font-size: 38px;
-      font-weight: 700;
-      color: rgba(255, 255, 255, 0.35); /* Dimmed/muted like photo */
-      letter-spacing: -1px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
+      font-size: 32px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.4); /* Muted dim text */
+      letter-spacing: -0.5px;
+      margin-bottom: 30px;
       line-height: 1.25;
+      text-align: center;
     }
 
     .welcome-title .gradient-text {
-      background: linear-gradient(90deg, #8b5cf6, #3b82f6, #10b981);
+      background: linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      font-weight: 800;
+      font-weight: 600;
     }
 
-    .welcome-title .sparkle-icon {
-      font-size: 40px;
-      color: #38bdf8;
-      margin-top: 10px;
-      animation: float-sparkle 3s ease-in-out infinite;
+    /* 💡 Beautiful Quick Action Suggestion Rows (Matching the Photo exactly!) */
+    .welcome-suggestions-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+      max-width: 320px;
+      margin: 0 auto 40px;
     }
 
-    @keyframes float-sparkle {
-      0% { transform: translateY(0) rotate(0deg); opacity: 0.8; }
-      50% { transform: translateY(-10px) rotate(15deg); opacity: 1; }
-      100% { transform: translateY(0) rotate(0deg); opacity: 0.8; }
+    .welcome-suggestion-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 14.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .welcome-suggestion-row:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.1);
+      transform: translateX(4px);
+      color: #fff;
+    }
+
+    .welcome-suggestion-icon {
+      font-size: 18px;
+      color: rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
     }
 
     /* ================================================================= */
@@ -422,7 +449,7 @@
       width: 100%;
       max-width: 800px;
       margin: 0 auto;
-      padding: 0 24px 34px; /* Elevated perfectly to sit above mobile bezels! */
+      padding: 0 16px 20px; /* Perfectly padded for clean floating position */
       background: transparent;
       z-index: 10;
       flex-shrink: 0;
@@ -430,42 +457,41 @@
 
     .composer-capsule {
       display: flex;
-      align-items: flex-end; /* Align actions at the bottom as typing expands! */
-      background: rgba(255, 255, 255, 0.04);
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 24px; /* Rounded box shape to accommodate multi-line typing! */
-      padding: 12px 14px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-      gap: 12px;
-      transition: border-color 0.2s ease;
+      align-items: center; /* Centered layout like photo! */
+      background: #1e1f20; /* Matching the photo's clean input capsule background */
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 28px; /* High rounding pill capsule! */
+      padding: 10px 18px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+      gap: 14px;
+      transition: border-color 0.2s ease, background 0.2s ease;
     }
 
     .composer-capsule:focus-within {
-      border-color: var(--accent);
+      border-color: rgba(255, 255, 255, 0.15);
+      background: #232425;
     }
 
     /* Capsule Plus Button (Binds to file attachment clip!) */
     .capsule-btn-plus {
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.06);
+      background: transparent;
       border: none;
-      color: #ffffff;
-      font-size: 18px;
-      font-weight: 700;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 20px;
+      font-weight: 500;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background 0.2s ease;
+      transition: color 0.2s ease;
       flex-shrink: 0;
-      margin-bottom: 2px;
     }
 
     .capsule-btn-plus:hover {
-      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
     }
 
     /* 📝 SPACIOUS MULTI-LINE PROMPT BOX: Fully expanded, never over-reduced! */
@@ -476,9 +502,9 @@
       border: none;
       outline: none;
       font-family: inherit;
-      font-size: 15px; /* Larger, readable text */
-      height: 70px; /* Spacious 70px typing height! */
-      min-height: 70px;
+      font-size: 14.5px;
+      height: 34px; /* Slimmer, elegant capsule text area! */
+      min-height: 34px;
       resize: none;
       padding: 6px 0;
       line-height: 1.4;
@@ -487,17 +513,16 @@
     .capsule-right-actions {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
       flex-shrink: 0;
-      margin-bottom: 2px;
     }
 
     /* Mic Icon */
     .capsule-btn-mic {
       background: transparent;
       border: none;
-      color: var(--muted);
-      font-size: 18px;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 20px;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -509,28 +534,35 @@
       color: #fff;
     }
 
-    /* Send Arrow */
+    /* Send Button Icon (Gleaming blue circle with white arrow!) */
     .send-arrow-btn {
-      width: 38px;
-      height: 38px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
-      background: var(--accent);
+      background: #3b82f6 !important; /* Perfect gleaming blue! */
       border: none;
-      color: #ffffff;
-      cursor: pointer;
+      color: #ffffff !important;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.2s ease;
-      box-shadow: 0 2px 8px rgba(139, 92, 246, 0.4);
-      padding: 0;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease;
+      flex-shrink: 0;
     }
 
     .send-arrow-btn:hover {
+      background: #2563eb !important;
       transform: scale(1.05);
-      background: #9b7bfd;
-      box-shadow: 0 4px 14px rgba(139, 92, 246, 0.6);
     }
+
+    .send-arrow-btn svg {
+      width: 14px;
+      height: 14px;
+      color: #fff !important;
+    }
+
+    /* Send Arrow */
+    /* Handled by premium blue arrow class above! */
 
     .composer-status-bar {
       display: flex;
@@ -847,8 +879,24 @@
       <!-- Welcome Screen (Displays only if no conversation history is loaded!) -->
       <div class="welcome-container" id="welcomeScreen">
         <div class="welcome-title">
-          Hi bigwilliam, <span class="gradient-text">what's the move?</span>
-          <span class="sparkle-icon">✦</span>
+          Hi bigwilliam,<br/>
+          <span class="gradient-text">what's the move?</span>
+        </div>
+        
+        <!-- 💡 Real-time Interactive Quick Options (Photo Match!) -->
+        <div class="welcome-suggestions-grid">
+          <div class="welcome-suggestion-row" onclick="runFeatureDirectly('Generate a futuristic image of a cybernetic dashboard named BIGWILLIAM')">
+            <span class="welcome-suggestion-icon">🖼️</span>
+            <span>Create an image</span>
+          </div>
+          <div class="welcome-suggestion-row" onclick="runFeatureDirectly('Write a highly persuasive pitch letter')">
+            <span class="welcome-suggestion-icon">✏️</span>
+            <span>Write or edit</span>
+          </div>
+          <div class="welcome-suggestion-row" onclick="runFeatureDirectly('Search the web for the latest artificial intelligence news')">
+            <span class="welcome-suggestion-icon">🌐</span>
+            <span>Search the web</span>
+          </div>
         </div>
       </div>
       
@@ -861,18 +909,25 @@
     <div class="composer-container">
       <div class="composer-capsule">
         <!-- Capsule Left Plus Button (📎 File attachment trigger!) -->
-        <button class="capsule-btn-plus" onclick="triggerFilePicker()" title="Attach Document (📎)">📎</button>
+        <button class="capsule-btn-plus" onclick="triggerFilePicker()" title="Attach Document (📎)">+</button>
         
         <!-- Textarea input -->
         <textarea id="message" placeholder="Ask BIGWILLIAM..."></textarea>
         
         <!-- Right Action icons -->
         <div class="capsule-right-actions">
-          <button class="capsule-btn-mic" onclick="startVoiceInput()" title="Live Voice Typing">🎙️</button>
+          <button class="capsule-btn-mic" onclick="startVoiceInput()" title="Live Voice Typing">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: rgba(255,255,255,0.7);">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+              <path d="M19 10v1a7 7 0 0 1-14 0v-1"></path>
+              <line x1="12" y1="19" x2="12" y2="22"></line>
+            </svg>
+          </button>
           <button class="send-arrow-btn" onclick="sendMessage()" title="Send">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="22" y1="2" x2="11" y2="13"></line>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            <!-- Sleek Up Arrow matching the photo exactly! -->
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="5 12 12 5 19 12"></polyline>
             </svg>
           </button>
         </div>
