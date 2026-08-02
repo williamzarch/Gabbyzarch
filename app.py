@@ -29,7 +29,6 @@ class Settings:
     base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
     default_model = os.getenv("DEFAULT_MODEL", "gpt-4o-mini")
     host = os.getenv("APP_HOST", "0.0.0.0")
-    # Bind to PORT (Railway default) or default to 8080 to align with EXPOSE!
     port = int(os.getenv("PORT", "8080"))
     title = "BIGWILLIAM"
     admin_token = os.getenv("APP_ADMIN_TOKEN", "")
@@ -800,11 +799,12 @@ def chat_with_agent_simulator(agent: Dict[str, Any], history: List[Dict[str, str
             "temperature": agent.get("temperature", 0.3)
         }
         
+        # Fast 1.8 second timeout to prevent any long loading lags or waits!
         resp = requests.post(
             "https://api.llm7.io/v1/chat/completions",
             headers=headers,
             json=payload,
-            timeout=25
+            timeout=1.8
         )
         if resp.ok:
             data = resp.json()
@@ -812,7 +812,7 @@ def chat_with_agent_simulator(agent: Dict[str, Any], history: List[Dict[str, str
     except Exception as e:
         print(f"LLM7 chat failed: {e}")
 
-    # Fallback to smart friendly text response if free API has network lag
+    # Fallback to smart friendly text response if free API has network lag (INSTANT!)
     return textwrap.dedent(
         f"""
         Hello **bigwilliam**! 
