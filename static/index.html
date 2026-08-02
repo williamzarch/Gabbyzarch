@@ -706,6 +706,39 @@
   </div>
 
 <script>
+// Exception-free localStorage wrapper with memory fallback (fixes incognito/private browsing mode crashes!)
+const safeStorage = {
+  _memoryDb: {},
+  getItem: function(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (e) {
+      return this._memoryDb[key] || null;
+    }
+  },
+  setItem: function(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (e) {
+      this._memoryDb[key] = String(value);
+    }
+  },
+  removeItem: function(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch (e) {
+      delete this._memoryDb[key];
+    }
+  },
+  clear: function() {
+    try {
+      window.localStorage.clear();
+    } catch (e) {
+      this._memoryDb = {};
+    }
+  }
+};
+
 let config = null;
 let currentAgentId = null;
 let currentThreadId = null;
