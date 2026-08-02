@@ -731,6 +731,49 @@
       border-color: var(--accent-2);
       transform: translateY(-1px);
     }
+
+    /* 💡 AI Feature Suggestion Banners (Triggers cognitive tools on click!) */
+    .feature-suggestion-card {
+      margin-top: 14px;
+      background: rgba(139, 92, 246, 0.08);
+      border: 1px dashed rgba(139, 92, 246, 0.3);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: fadeIn 0.4s ease;
+    }
+    
+    .feature-suggestion-text {
+      font-size: 12.5px;
+      color: var(--text);
+      line-height: 1.4;
+      text-align: left;
+    }
+    
+    .feature-suggestion-text strong {
+      color: var(--accent-2);
+    }
+    
+    .feature-suggestion-btn {
+      background: var(--accent-2) !important;
+      color: #fff !important;
+      border: none;
+      padding: 6px 12px !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      border-radius: 8px !important;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    
+    .feature-suggestion-btn:hover {
+      background: #7c3aed !important;
+      transform: translateY(-1px);
+    }
   </style>
 </head>
 <body>
@@ -1220,6 +1263,91 @@ function clickSuggestion(text) {
   sendMessage();
 }
 
+function detectFeatureSuggestions(text) {
+  const t_low = text.toLowerCase();
+  const domainRegex = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\b/g;
+  const ipRegex = /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g;
+  
+  const ipMatch = text.match(ipRegex);
+  const domainMatch = text.match(domainRegex);
+  
+  if (ipMatch) {
+    const ip = ipMatch[0];
+    if (ip !== "127.0.0.1" && ip !== "0.0.0.0" && ip !== "8.8.8.8" && ip !== "1.1.1.1") {
+      return `
+        <div class="feature-suggestion-card">
+          <div class="feature-suggestion-text">
+            🛡️ <strong>Autonomous Target Found:</strong> This answer mentions an IP address (<code>${ip}</code>). Would you like to map out its live geolocation?
+          </div>
+          <button class="feature-suggestion-btn" onclick="runFeatureDirectly('Locate IP ${ip}')">📍 Trace IP</button>
+        </div>
+      `;
+    }
+  }
+  
+  if (domainMatch) {
+    const domain = domainMatch[0].toLowerCase();
+    const blacklist = ["google.com", "nasa.gov", "wikipedia.org", "example.com", "github.com", "yahoo.com", "api.openai.com", "openrouter.ai"];
+    if (!blacklist.includes(domain) && domain.includes(".") && !domain.endsWith(".js") && !domain.endsWith(".png") && !domain.endsWith(".jpg") && !domain.endsWith(".html")) {
+      return `
+        <div class="feature-suggestion-card">
+          <div class="feature-suggestion-text">
+            🛡️ <strong>Autonomous Target Found:</strong> This answer mentions a domain (<code>${domain}</code>). Would you like to launch a live Port Scan?
+          </div>
+          <button class="feature-suggestion-btn" onclick="runFeatureDirectly('Scan ports of ${domain}')">⚡ Scan Ports</button>
+        </div>
+      `;
+    }
+  }
+  
+  const artKeywords = ["cyberpunk", "futuristic", "beautiful scenery", "neon lights", "detailed illustration", "gorgeous landscape", "concept art", "anime style", "digital drawing", "painting", "visualize", "looks like", "drawing of"];
+  if (artKeywords.some(kw => t_low.includes(kw))) {
+    let prompt = "Beautiful digital concept art";
+    for (let kw of artKeywords) {
+      if (t_low.includes(kw)) {
+        const idx = t_low.indexOf(kw);
+        prompt = text.substring(idx, idx + 60).replace(/[#*`']/g, "").trim();
+        break;
+      }
+    }
+    return `
+      <div class="feature-suggestion-card">
+        <div class="feature-suggestion-text">
+          🎨 <strong>Creative Imagery Found:</strong> This description is perfect for our Art Generator! Visualize it now?
+        </div>
+        <button class="feature-suggestion-btn" onclick="runFeatureDirectly('Generate image of ${prompt}')">🎨 Generate Art</button>
+      </div>
+    `;
+  }
+  
+  const researchKeywords = ["quantum computing", "nuclear fusion", "artificial intelligence", "blockchain", "cryptocurrency", "space exploration", "mars landing", "climatology", "gene editing", "crispr", "nanotechnology"];
+  if (researchKeywords.some(kw => t_low.includes(kw))) {
+    let topic = "advanced technology";
+    for (let kw of researchKeywords) {
+      if (t_low.includes(kw)) {
+        topic = kw;
+        break;
+      }
+    }
+    return `
+      <div class="feature-suggestion-card">
+        <div class="feature-suggestion-text">
+          🔬 <strong>Complex Concept Found:</strong> This answer mentions <code>${topic}</code>. Compile a full Genspark Deep Research report?
+        </div>
+        <button class="feature-suggestion-btn" onclick="runFeatureDirectly('Deep research on ${topic}')">🔬 Deep Research</button>
+      </div>
+    `;
+  }
+  
+  return "";
+}
+
+function runFeatureDirectly(promptText) {
+  const box = document.getElementById('message');
+  box.value = promptText;
+  sendMessage();
+}
+
 async function renderMessages(threadId) {
   const log = document.getElementById('chatLog');
   const welcome = document.getElementById('welcomeScreen');
@@ -1251,12 +1379,15 @@ async function renderMessages(threadId) {
       </button>
     `;
     
+    const featureSuggestionHtml = isUser ? "" : detectFeatureSuggestions(m.content);
+    
     log.insertAdjacentHTML('beforeend', `
       <div class="msg-container ${m.role}">
         <div class="msg-author">${author}</div>
         <div class="msg ${m.role}">
           ${markdownLite(m.content)}
           ${speakBtnHtml}
+          ${featureSuggestionHtml}
         </div>
       </div>
     `);
@@ -1464,12 +1595,15 @@ async function sendMessage() {
     // Remove any previous suggestion chips from the chat log
     document.querySelectorAll('.suggestion-chips-container').forEach(el => el.remove());
 
+    const featureSuggestionHtml = detectFeatureSuggestions(result.answer);
+
     document.getElementById('thinking').outerHTML = `
       <div class="msg-container assistant">
         <div class="msg-author">BIGWILLIAM (AI)</div>
         <div class="msg assistant">
           ${markdownLite(result.answer)}
           ${speakBtnHtml}
+          ${featureSuggestionHtml}
         </div>
       </div>
     `;
