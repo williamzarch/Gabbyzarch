@@ -157,6 +157,20 @@ class ChatRequest(BaseModel):
     thread_title: Optional[str] = None
 
 
+class MessageSync(BaseModel):
+    role: str
+    content: str
+
+
+class ThreadSync(BaseModel):
+    title: str
+    messages: List[MessageSync]
+
+
+class HistorySyncRequest(BaseModel):
+    threads: List[ThreadSync]
+
+
 SAFE_OPERATORS = {
     ast.Add: lambda a, b: a + b,
     ast.Sub: lambda a, b: a - b,
@@ -2182,6 +2196,36 @@ def delete_thread(thread_id: str):
     conn.commit()
     conn.close()
     return {"status": "success", "deleted_thread": thread_id}
+
+
+@app.post("/api/history/sync")
+def sync_history(payload: HistorySyncRequest):
+    conn = get_db()
+    cur = conn.cursor()
+    
+    cur.execute("SELECT id FROM agents LIMIT 1")
+    agent_row = cur.fetchone()
+    if not agent_row:
+        conn.close()
+        raise HTTPException(status_code=400, detail="No agent configured to sync history.")
+    agent_id = agent_row["id"]
+    
+    now = utcnow()
+    for ts in payload.threads:
+        new_thread_id = str(uuid.uuid4())
+        cur.execute(
+            "INSERT INTO threads (id, agent_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+            (new_thread_id, agent_id, ts.title or "Synced Session", now, now),
+        )
+        for m in ts.messages:
+            cur.execute(
+                "INSERT INTO messages (thread_id, role, content, created_at) VALUES (?, ?, ?, ?)",
+                (new_thread_id, m.role, m.content, now),
+            )
+            
+    conn.commit()
+    conn.close()
+    return {"status": "success", "synced_threads_count": len(payload.threads)}
 
 
 @app.post("/api/chat")

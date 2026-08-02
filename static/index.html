@@ -565,11 +565,7 @@
     /* Handled by premium blue arrow class above! */
 
     .composer-status-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 8px;
-      padding: 0 16px;
+      display: none !important; /* Completely hidden to match premium Gemini/ChatGPT capsule look */
     }
 
     /* ================================================================= */
@@ -890,10 +886,8 @@
         <button class="sidebar-toggle-btn" onclick="toggleSidebar()">☰</button>
         <div class="chat-head-info">
           <div class="chat-head-title" id="chatAgent">BIGWILLIAM</div>
-          <div class="chat-head-sub" id="chatMeta">Autonomous Unified System</div>
         </div>
       </div>
-
     </header>
     
     <!-- Chat Body Viewport -->
@@ -1252,6 +1246,12 @@ function speakMessage(btn, escapedText) {
 function renderThreads() {
   const wrap = document.getElementById('threads');
   wrap.innerHTML = '';
+  
+  // Backup thread list locally
+  try {
+    safeStorage.setItem('bw_threads_backup', JSON.stringify(threads));
+  } catch(e) {}
+  
   threads.forEach(thread => {
     const active = thread.id === currentThreadId ? 'active' : '';
     wrap.insertAdjacentHTML('beforeend', `
@@ -1443,6 +1443,12 @@ async function renderMessages(threadId) {
   log.innerHTML = '';
   
   const messages = await api(`/api/threads/${threadId}/messages`);
+  
+  // Backup messages list locally
+  try {
+    safeStorage.setItem(`bw_msgs_backup_${threadId}`, JSON.stringify(messages));
+  } catch(e) {}
+  
   messages.forEach(m => {
     const isUser = m.role === 'user';
     const author = isUser ? 'bigwilliam (User)' : 'BIGWILLIAM (AI)';
@@ -1499,6 +1505,36 @@ async function setupUnifiedSession() {
   currentAgentId = masterAgent.id;
   
   threads = await api('/api/threads');
+  
+  // --- LOCAL HISTORY BACKUP RESTORE ENGINE (Anti-Wipe Recovery!) ---
+  const savedThreads = JSON.parse(safeStorage.getItem('bw_threads_backup') || '[]');
+  if (threads.length === 0 && savedThreads.length > 0) {
+    console.log("Railway DB wipe detected! Restoring local history backup to server...");
+    
+    const syncPayload = { threads: [] };
+    for (let st of savedThreads) {
+      const savedMsgs = JSON.parse(safeStorage.getItem(`bw_msgs_backup_${st.id}`) || '[]');
+      if (savedMsgs.length > 0) {
+        syncPayload.threads.push({
+          title: st.title || "Synced Session",
+          messages: savedMsgs.map(m => ({ role: m.role, content: m.content }))
+        });
+      }
+    }
+    
+    if (syncPayload.threads.length > 0) {
+      try {
+        await api('/api/history/sync', {
+          method: 'POST',
+          body: JSON.stringify(syncPayload)
+        });
+        threads = await api('/api/threads');
+      } catch (e) {
+        console.error("Local history restore sync failed:", e);
+      }
+    }
+  }
+  
   renderThreads();
   
   if (threads.length > 0) {
