@@ -20,7 +20,20 @@ from openai import OpenAI
 from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "agentforge.db"
+
+# --- 💾 SAFE RAILWAY PERSISTENT VOLUME AUTO-DETECTION ---
+# If you mount a persistent volume on Railway to '/app/db' or '/data', 
+# the database is automatically saved there so your chats are saved permanently forever!
+# This avoids mounting to the main '/app' folder which would hide your code files.
+PERSISTENT_DIRS = [Path("/app/db"), Path("/data")]
+DB_PATH = BASE_DIR / "agentforge.db" # Default fallback
+
+for p_dir in PERSISTENT_DIRS:
+    if p_dir.exists() and p_dir.is_dir():
+        DB_PATH = p_dir / "agentforge.db"
+        print(f"Safe Persistent Volume detected! Saving database to: {DB_PATH}")
+        break
+
 STATIC_DIR = BASE_DIR / "static"
 
 
@@ -29,6 +42,7 @@ class Settings:
     base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
     default_model = os.getenv("DEFAULT_MODEL", "gpt-4o-mini")
     host = os.getenv("APP_HOST", "0.0.0.0")
+    # Bind to PORT (Railway default) or default to 8080 to align with EXPOSE!
     port = int(os.getenv("PORT", "8080"))
     title = "BIGWILLIAM"
     admin_token = os.getenv("APP_ADMIN_TOKEN", "")
