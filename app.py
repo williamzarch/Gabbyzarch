@@ -38,9 +38,16 @@ STATIC_DIR = BASE_DIR / "static"
 
 
 class Settings:
-    api_key = os.getenv("OPENAI_API_KEY", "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")
-    base_url = os.getenv("OPENAI_BASE_URL", "https://openrouter.ai/api/v1")
-    default_model = os.getenv("DEFAULT_MODEL", "meta-llama/llama-3.1-70b-instruct:free")
+    _raw_api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not _raw_api_key or "your_api" in _raw_api_key.lower() or "placeholder" in _raw_api_key.lower():
+        api_key = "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"
+        base_url = "https://openrouter.ai/api/v1"
+        default_model = "meta-llama/llama-3.1-70b-instruct:free"
+    else:
+        api_key = _raw_api_key
+        base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
+        default_model = os.getenv("DEFAULT_MODEL", "gpt-4o-mini")
+        
     host = os.getenv("APP_HOST", "0.0.0.0")
     # Bind to PORT (Railway default) or default to 8080 to align with EXPOSE!
     port = int(os.getenv("PORT", "8080"))
