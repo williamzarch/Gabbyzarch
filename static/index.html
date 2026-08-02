@@ -554,6 +554,124 @@
     }
 
     .hidden { display: none !important; }
+
+    /* ================================================================= */
+    /* ⚙️ Sleek, Modern Settings Modal Styling */
+    /* ================================================================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 16px;
+      transition: opacity 0.2s ease;
+    }
+    
+    .modal-card {
+      background: #111218;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    
+    @keyframes modalSlideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+    }
+    
+    .modal-card label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 2px;
+      display: block;
+    }
+    
+    .modal-card select,
+    .modal-card input,
+    .modal-card textarea {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: #fff;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    
+    .modal-card select:focus,
+    .modal-card input:focus,
+    .modal-card textarea:focus {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+    }
+    
+    .modal-card .row {
+      display: flex;
+      gap: 12px;
+    }
+    
+    .modal-card .row > div {
+      flex: 1;
+    }
+    
+    .modal-card .btns {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    
+    .modal-card button {
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    
+    .modal-card button:not(.secondary) {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+    
+    .modal-card button:not(.secondary):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+    }
+    
+    .modal-card button.secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    
+    .modal-card button.secondary:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
   </style>
 </head>
 <body>
