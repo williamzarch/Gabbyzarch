@@ -1511,12 +1511,12 @@ def chat_with_agent_simulator(agent: Dict[str, Any], history: List[Dict[str, str
             "temperature": agent.get("temperature", 0.3)
         }
         
-        # Highly robust 6.0 second timeout to prevent false connection lag fallbacks!
+        # Highly robust 15.0 second timeout to prevent false connection lag fallbacks!
         resp = requests.post(
             "https://api.llm7.io/v1/chat/completions",
             headers=headers,
             json=payload,
-            timeout=6.0
+            timeout=15.0
         )
         if resp.ok:
             data = resp.json()
