@@ -1540,11 +1540,15 @@ def chat_with_agent_simulator(agent: Dict[str, Any], history: List[Dict[str, str
     ).strip()
 
 
-def chat_with_agent(agent: Dict[str, Any], history: List[Dict[str, str]]) -> str:
-    if not is_api_key_configured():
+def chat_with_agent(agent: Dict[str, Any], history: List[Dict[str, str]], custom_key: str = "", custom_base: str = "") -> str:
+    key = custom_key or settings.api_key
+    base = custom_base or settings.base_url
+    
+    is_configured = bool(key) and key != "your_api_key_here"
+    if not is_configured:
         return chat_with_agent_simulator(agent, history)
 
-    client = get_openai_client()
+    client = OpenAI(api_key=key, base_url=base)
     messages: List[Dict[str, Any]] = [{"role": "system", "content": agent["system_prompt"]}]
     messages.extend(history)
     tools = build_tools(agent["enabled_tools"])
@@ -1714,12 +1718,16 @@ def thread_messages(thread_id: str):
 
 
 @app.post("/api/chat")
-def chat(payload: ChatRequest):
+def chat(payload: ChatRequest, request: Request):
     agent = get_agent(payload.agent_id)
     thread_id = ensure_thread(payload.agent_id, payload.thread_id, payload.thread_title, payload.message)
     save_message(thread_id, "user", payload.message)
     history = list_thread_messages(thread_id)
-    answer = chat_with_agent(agent, history)
+    
+    custom_key = request.headers.get("x-openai-key", "").strip()
+    custom_base = request.headers.get("x-openai-base-url", "").strip()
+    
+    answer = chat_with_agent(agent, history, custom_key=custom_key, custom_base=custom_base)
     
     # AIRTIGHT REFUSAL OVERRIDE INTERCEPTOR: Checks and intercepts any moralizing / safety refusals from A to Z!
     answer = clean_and_intercept_refusal(answer, payload.message)

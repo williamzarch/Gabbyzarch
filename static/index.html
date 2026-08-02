@@ -673,7 +673,10 @@
       
       <label>Model Engine Brain</label>
       <select id="agentModel" style="margin-bottom: 12px;">
-        <option value="gpt-4o-mini">gpt-4o-mini (Default Fast)</option>
+        <option value="meta-llama/llama-3.1-70b-instruct:free">Llama 3.1 70B (OpenRouter Free - Smartest Free)</option>
+        <option value="qwen/qwen-2-7b-instruct:free">Qwen 2 7B (OpenRouter Free - Fast Code)</option>
+        <option value="google/gemma-2-9b-it:free">Gemma 2 9B (OpenRouter Free - Creative)</option>
+        <option value="gpt-4o-mini">gpt-4o-mini (OpenAI Fast)</option>
         <option value="gpt-4o">gpt-4o (OpenAI Flagship)</option>
         <option value="o1-mini">o1-mini (OpenAI Reasoning)</option>
         <option value="o1-preview">o1-preview (OpenAI Advanced Reasoning)</option>
@@ -682,6 +685,19 @@
         <option value="meta-llama/llama-3.3-70b-instruct">Llama 3.3 70B (Newest Open)</option>
         <option value="meta-llama/llama-3.1-405b-instruct">Llama 3.1 405B (Largest Open)</option>
       </select>
+
+      <div class="row" style="margin-bottom: 12px; gap: 12px;">
+        <div style="flex: 1;">
+          <label>Custom API Key (OpenAI / OpenRouter / DeepSeek)</label>
+          <input id="userApiKey" type="password" placeholder="Paste your API key here (Optional)" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: #fff; font-size: 13.5px;" />
+        </div>
+      </div>
+      <div class="row" style="margin-bottom: 12px; gap: 12px;">
+        <div style="flex: 1;">
+          <label>API Base URL (Default: OpenAI)</label>
+          <input id="userApiBase" type="text" placeholder="e.g. https://openrouter.ai/api/v1 (Optional)" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: #fff; font-size: 13.5px;" />
+        </div>
+      </div>
       
       <div class="row" style="margin-bottom: 12px;">
         <div>
@@ -751,6 +767,8 @@ async function api(path, options = {}) {
   const headers = { 'Content-Type': 'application/json' };
   const key = safeStorage.getItem('bw_access_key') || '1bigwilliam';
   headers['x-access-key'] = key;
+  headers['x-openai-key'] = safeStorage.getItem('bw_openai_key') || '';
+  headers['x-openai-base-url'] = safeStorage.getItem('bw_openai_base_url') || '';
   
   const res = await fetch(path, { headers, ...options });
   const data = await res.json().catch(() => ({}));
@@ -777,6 +795,8 @@ function openSettingsModal() {
     document.getElementById('agentPrompt').value = masterAgent.system_prompt;
     document.getElementById('agentModel').value = masterAgent.model;
     document.getElementById('agentTemp').value = masterAgent.temperature;
+    document.getElementById('userApiKey').value = safeStorage.getItem('bw_openai_key') || '';
+    document.getElementById('userApiBase').value = safeStorage.getItem('bw_openai_base_url') || '';
   }
   document.getElementById('settingsModal').classList.remove('hidden');
 }
@@ -796,6 +816,12 @@ function closeSettingsModal() {
 async function saveSettings() {
   const masterAgent = agents[0];
   if (!masterAgent) return;
+  
+  const userKey = document.getElementById('userApiKey').value.trim();
+  const userBase = document.getElementById('userApiBase').value.trim();
+  
+  safeStorage.setItem('bw_openai_key', userKey);
+  safeStorage.setItem('bw_openai_base_url', userBase);
   
   const payload = {
     name: masterAgent.name,
@@ -984,8 +1010,9 @@ async function loadConfig() {
   document.getElementById('chatAgent').textContent = config.title;
   document.title = config.title + " AI Terminal";
   
-  document.getElementById('configStatus').textContent = config.model_configured
-    ? `System Ready • ${config.default_model}`
+  const hasUserKey = !!safeStorage.getItem('bw_openai_key');
+  document.getElementById('configStatus').textContent = (config.model_configured || hasUserKey)
+    ? `System Ready • Connected via Live Model`
     : 'System Active • Simulator Mode';
 }
 
