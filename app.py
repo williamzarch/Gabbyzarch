@@ -221,12 +221,35 @@ def init_db() -> None:
                     "fetch_url",
                     "search_memory",
                     "deep_research",
-                    "generate_image"
+                    "generate_image",
+                    "port_scanner",
+                    "subdomain_finder",
+                    "ip_locator",
+                    "dns_lookup",
+                    "headers_analyzer",
+                    "whois_lookup"
                 ]),
                 now,
                 now,
             ),
         )
+        conn.commit()
+    else:
+        # Migration: Ensure existing agents have the new security tools enabled
+        cur.execute("SELECT id, enabled_tools FROM agents")
+        rows = cur.fetchall()
+        for row in rows:
+            try:
+                tools = json.loads(row["enabled_tools"])
+            except Exception:
+                tools = []
+            new_tools = [
+                "current_time", "calculator", "search_web", "fetch_url", "search_memory",
+                "deep_research", "generate_image", "port_scanner", "subdomain_finder",
+                "ip_locator", "dns_lookup", "headers_analyzer", "whois_lookup"
+            ]
+            updated_tools = list(set(tools + new_tools))
+            cur.execute("UPDATE agents SET enabled_tools=? WHERE id=?", (json.dumps(updated_tools), row["id"]))
         conn.commit()
     conn.close()
 
@@ -563,6 +586,264 @@ def tool_generate_image(args: Dict[str, Any]) -> str:
         return json.dumps({"prompt": prompt, "image_url": url}, ensure_ascii=False)
 
 
+def tool_port_scanner(args: Dict[str, Any]) -> str:
+    target = args.get("target", "").strip()
+    if "://" in target:
+        target = target.split("://")[1]
+    if "/" in target:
+        target = target.split("/")[0]
+    if ":" in target:
+        target = target.split(":")[0]
+    
+    ports = args.get("ports", [21, 22, 23, 25, 53, 80, 110, 143, 443, 445, 3306, 3389, 8080])
+    if isinstance(ports, str):
+        try:
+            ports = [int(p.strip()) for p in ports.split(",") if p.strip()]
+        except Exception:
+            ports = [21, 22, 80, 443, 8080]
+            
+    import socket
+    from concurrent.futures import ThreadPoolExecutor
+    
+    open_ports = []
+    
+    def scan_port(port):
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(1.5)
+        try:
+            result = s.connect_ex((target, port))
+            if result == 0:
+                open_ports.append(port)
+        except Exception:
+            pass
+        finally:
+            s.close()
+            
+    try:
+        ip = socket.gethostbyname(target)
+    except Exception as e:
+        return json.dumps({"error": f"Failed to resolve target '{target}': {e}"})
+        
+    with ThreadPoolExecutor(max_workers=20) as executor:
+        executor.map(scan_port, ports)
+        
+    return json.dumps({
+        "target": target,
+        "resolved_ip": ip,
+        "scanned_ports": sorted(ports),
+        "open_ports": sorted(open_ports)
+    }, ensure_ascii=False)
+
+
+def tool_subdomain_finder(args: Dict[str, Any]) -> str:
+    domain = args.get("domain", "").strip()
+    if "://" in domain:
+        domain = domain.split("://")[1]
+    if "/" in domain:
+        domain = domain.split("/")[0]
+        
+    import urllib.request
+    import json
+    
+    url = f"https://crt.sh/?q=%25.{domain}&output=json"
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as response:
+            data = json.loads(response.read().decode("utf-8"))
+            subdomains = set()
+            for entry in data:
+                name_value = entry.get("name_value", "")
+                for sub in name_value.split("\n"):
+                    sub = sub.strip().lower()
+                    if sub and not sub.startswith("*") and sub.endswith(domain):
+                        subdomains.add(sub)
+            return json.dumps({
+                "domain": domain,
+                "subdomains_count": len(subdomains),
+                "subdomains": sorted(list(subdomains))[:100]
+            }, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps({"error": f"Failed to fetch subdomains: {e}"})
+
+
+def tool_ip_locator(args: Dict[str, Any]) -> str:
+    ip_or_domain = args.get("ip_or_domain", "").strip()
+    if "://" in ip_or_domain:
+        ip_or_domain = ip_or_domain.split("://")[1]
+    if "/" in ip_or_domain:
+        ip_or_domain = ip_or_domain.split("/")[0]
+        
+    import urllib.request
+    import json
+    
+    url = f"http://ip-api.com/json/{ip_or_domain}"
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5) as response:
+            data = json.loads(response.read().decode("utf-8"))
+            return json.dumps(data, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps({"error": f"Failed to geo-locate: {e}"})
+
+
+def tool_dns_lookup(args: Dict[str, Any]) -> str:
+    domain = args.get("domain", "").strip()
+    if "://" in domain:
+        domain = domain.split("://")[1]
+    if "/" in domain:
+        domain = domain.split("/")[0]
+        
+    record_type = args.get("type", "A").upper()
+    import urllib.request
+    import json
+    
+    url = f"https://cloudflare-dns.com/dns-query?name={domain}&type={record_type}"
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Accept": "application/dns-json",
+            "User-Agent": "Mozilla/5.0"
+        }
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5) as response:
+            data = json.loads(response.read().decode("utf-8"))
+            answers = []
+            if "Answer" in data:
+                for ans in data["Answer"]:
+                    answers.append({
+                        "name": ans.get("name"),
+                        "type": ans.get("type"),
+                        "TTL": ans.get("TTL"),
+                        "data": ans.get("data")
+                    })
+            return json.dumps({
+                "domain": domain,
+                "type": record_type,
+                "answers": answers
+            }, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps({"error": f"Failed DNS lookup: {e}"})
+
+
+def tool_headers_analyzer(args: Dict[str, Any]) -> str:
+    url = args.get("url", "").strip()
+    if not url.startswith("http://") and not url.startswith("https://"):
+        url = "https://" + url
+        
+    import urllib.request
+    import json
+    
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=6) as response:
+            headers = dict(response.info())
+            security_headers = {
+                "Content-Security-Policy": "Helps prevent Cross-Site Scripting (XSS) and code injection attacks.",
+                "Strict-Transport-Security": "Forces connections over secure HTTPS protocol.",
+                "X-Frame-Options": "Prevents Clickjacking attacks by controlling iframe rendering.",
+                "X-Content-Type-Options": "Prevents MIME sniffing vulnerability.",
+                "Referrer-Policy": "Controls how much referrer information is sent with requests.",
+                "Permissions-Policy": "Restricts features/APIs available in the browser (e.g. camera, geolocation)."
+            }
+            
+            analysis = {}
+            score = 100
+            deduction = 100 / len(security_headers)
+            
+            for header, desc in security_headers.items():
+                found_key = None
+                for hk in headers.keys():
+                    if hk.lower() == header.lower():
+                        found_key = hk
+                        break
+                if found_key:
+                    analysis[header] = {
+                        "status": "PRESENT",
+                        "value": headers[found_key],
+                        "description": desc
+                    }
+                else:
+                    analysis[header] = {
+                        "status": "MISSING",
+                        "value": None,
+                        "description": desc
+                    }
+                    score -= deduction
+                    
+            server = headers.get("Server", headers.get("server", "Unknown"))
+            powered_by = headers.get("X-Powered-By", headers.get("x-powered-by", None))
+            
+            return json.dumps({
+                "url": url,
+                "security_score": round(max(0, score), 1),
+                "server_signature": server,
+                "x_powered_by": powered_by,
+                "headers_analysis": analysis
+            }, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps({"error": f"Failed to fetch headers: {e}"})
+
+
+def tool_whois_lookup(args: Dict[str, Any]) -> str:
+    domain = args.get("domain", "").strip()
+    if "://" in domain:
+        domain = domain.split("://")[1]
+    if "/" in domain:
+        domain = domain.split("/")[0]
+        
+    import urllib.request
+    import json
+    
+    url = f"https://rdap.org/domain/{domain}"
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=6) as response:
+            data = json.loads(response.read().decode("utf-8"))
+            events = data.get("events", [])
+            dates = {}
+            for event in events:
+                action = event.get("eventAction")
+                date = event.get("eventDate")
+                if action and date:
+                    dates[action] = date
+                    
+            entities = data.get("entities", [])
+            registrar = "Unknown"
+            for ent in entities:
+                roles = ent.get("roles", [])
+                if "registrar" in roles:
+                    vcard = ent.get("vcardArray", [])
+                    if len(vcard) > 1:
+                        for item in vcard[1]:
+                            if item[0] == "fn":
+                                registrar = item[3]
+                                break
+                                
+            return json.dumps({
+                "domain": domain,
+                "registrar": registrar,
+                "registration_date": dates.get("registration", "N/A"),
+                "expiration_date": dates.get("expiration", "N/A"),
+                "last_changed_date": dates.get("last changed", "N/A"),
+                "status": data.get("status", [])
+            }, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps({"error": f"WHOIS/RDAP query failed: {e}"})
+
+
 TOOL_REGISTRY = {
     "current_time": {
         "schema": {
@@ -670,6 +951,120 @@ TOOL_REGISTRY = {
             },
         },
         "handler": tool_generate_image,
+    },
+    "port_scanner": {
+        "schema": {
+            "type": "function",
+            "function": {
+                "name": "port_scanner",
+                "description": "Scan a target host (domain or IP) for open TCP ports (standard ports like 21, 22, 80, 443, 8080).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "target": {"type": "string", "description": "The domain name or IP address of the target host to scan."},
+                        "ports": {
+                            "type": "array",
+                            "items": {"type": "integer"},
+                            "description": "Optional list of port numbers to scan. Defaults to standard server ports."
+                        }
+                    },
+                    "required": ["target"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "handler": tool_port_scanner,
+    },
+    "subdomain_finder": {
+        "schema": {
+            "type": "function",
+            "function": {
+                "name": "subdomain_finder",
+                "description": "Find active subdomains of a target domain using certificate transparency logs.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "domain": {"type": "string", "description": "The root domain name to scan (e.g. nasa.gov)."}
+                    },
+                    "required": ["domain"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "handler": tool_subdomain_finder,
+    },
+    "ip_locator": {
+        "schema": {
+            "type": "function",
+            "function": {
+                "name": "ip_locator",
+                "description": "Perform a geolocation lookup on an IP address or domain to retrieve location, ISP, country, and timezone data.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "ip_or_domain": {"type": "string", "description": "The IP address or domain to query."}
+                    },
+                    "required": ["ip_or_domain"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "handler": tool_ip_locator,
+    },
+    "dns_lookup": {
+        "schema": {
+            "type": "function",
+            "function": {
+                "name": "dns_lookup",
+                "description": "Query Cloudflare DNS-over-HTTPS JSON API for records (A, MX, TXT, CNAME, etc.) of a domain.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "domain": {"type": "string", "description": "The domain to query."},
+                        "type": {"type": "string", "enum": ["A", "MX", "TXT", "CNAME", "NS", "AAAA"], "description": "The DNS record type to query. Defaults to A."}
+                    },
+                    "required": ["domain"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "handler": tool_dns_lookup,
+    },
+    "headers_analyzer": {
+        "schema": {
+            "type": "function",
+            "function": {
+                "name": "headers_analyzer",
+                "description": "Scan a website to inspect HTTP response headers, identify web server software, and audit missing security headers.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "url": {"type": "string", "description": "The website domain or full URL to analyze."}
+                    },
+                    "required": ["url"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "handler": tool_headers_analyzer,
+    },
+    "whois_lookup": {
+        "schema": {
+            "type": "function",
+            "function": {
+                "name": "whois_lookup",
+                "description": "Query public RDAP directory to get registrar, registration dates, and status of a domain.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "domain": {"type": "string", "description": "The domain name to look up."}
+                    },
+                    "required": ["domain"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "handler": tool_whois_lookup,
     },
 }
 
@@ -871,6 +1266,214 @@ def chat_with_agent_simulator(agent: Dict[str, Any], history: List[Dict[str, str
     if "time" in user_msg_lower or "date" in user_msg_lower:
         time_res = json.loads(tool_current_time({}))
         return f"The current system UTC time is: **{time_res['utc_time']}**"
+
+    # 6. Port Scanner Check
+    if any(k in user_msg_lower for k in ["scan port", "port scan", "scan ports", "portscanner"]):
+        target = ""
+        words = user_msg.split()
+        for w in words:
+            w_clean = w.strip(".,;:?!'\"()[]{}")
+            if "." in w_clean and not w_clean.startswith("http") and not w_clean.endswith("."):
+                target = w_clean
+                break
+        if not target:
+            target = "127.0.0.1"
+            
+        ports_to_scan = [21, 22, 23, 25, 53, 80, 110, 143, 443, 445, 3306, 3389, 8080]
+        scan_res = json.loads(tool_port_scanner({"target": target, "ports": ports_to_scan}))
+        if "error" in scan_res:
+            return f"❌ Port scanning failed: {scan_res['error']}"
+            
+        report = [
+            f"⚡ **BIGWILLIAM Live Port Scan Report** ⚡",
+            f"Target Host: `{scan_res['target']}` (Resolved IP: `{scan_res['resolved_ip']}`)",
+            f"Scan Type: TCP Connect Port Scan (Standard Ports)\n",
+            "| Port | Service | Status |",
+            "|------|---------|--------|"
+        ]
+        services = {
+            21: "FTP", 22: "SSH", 23: "Telnet", 25: "SMTP", 53: "DNS",
+            80: "HTTP (Web)", 110: "POP3", 143: "IMAP", 443: "HTTPS (Web)",
+            445: "SMB/Microsoft-DS", 3306: "MySQL Database", 3389: "RDP (Remote Desktop)",
+            8080: "HTTP-Proxy / Alternative Web"
+        }
+        for p in scan_res["scanned_ports"]:
+            status = "🟢 OPEN / ACTIVE" if p in scan_res["open_ports"] else "🔴 Closed / Filtered"
+            srv = services.get(p, "Unknown Service")
+            report.append(f"| **{p}** | {srv} | {status} |")
+            
+        report.append(f"\nScan completed successfully! Operated on **{selected_model}** system module.")
+        return "\n".join(report)
+
+    # 7. Subdomain Finder Check
+    if any(k in user_msg_lower for k in ["subdomain", "find subdomains", "subfinder", "dns recon"]):
+        domain = ""
+        words = user_msg.split()
+        for w in words:
+            w_clean = w.strip(".,;:?!'\"()[]{}")
+            if "." in w_clean and not w_clean.startswith("http") and not w_clean.endswith("."):
+                domain = w_clean
+                break
+        if not domain:
+            domain = "nasa.gov"
+            
+        sub_res = json.loads(tool_subdomain_finder({"domain": domain}))
+        if "error" in sub_res:
+            return f"❌ Subdomain discovery failed: {sub_res['error']}"
+            
+        report = [
+            f"🔍 **BIGWILLIAM Subdomain Reconnaissance Report** 🔍",
+            f"Target Domain: `{sub_res['domain']}`",
+            f"Passive Scan Type: Certificate Transparency Logs (crt.sh)",
+            f"Unique Subdomains Discovered: **{sub_res['subdomains_count']}**\n",
+            "### Discovered Endpoints:"
+        ]
+        if not sub_res["subdomains"]:
+            report.append("No active subdomains found in public logs.")
+        else:
+            for s in sub_res["subdomains"]:
+                report.append(f"- `{s}`")
+                
+        report.append(f"\nReconnaissance complete! Handled via **{selected_model}** intelligence engine.")
+        return "\n".join(report)
+
+    # 8. IP Locator Check
+    if any(k in user_msg_lower for k in ["locate ip", "ip geolocation", "track ip", "geoip", "where is ip"]):
+        ip_or_domain = ""
+        words = user_msg.split()
+        for w in words:
+            w_clean = w.strip(".,;:?!'\"()[]{}")
+            if "." in w_clean and not w_clean.startswith("http") and not w_clean.endswith("."):
+                ip_or_domain = w_clean
+                break
+        if not ip_or_domain:
+            ip_or_domain = "8.8.8.8"
+            
+        loc_res = json.loads(tool_ip_locator({"ip_or_domain": ip_or_domain}))
+        if "error" in loc_res or loc_res.get("status") == "fail":
+            msg = loc_res.get("message", loc_res.get("error", "Unknown error"))
+            return f"❌ Geolocation lookup failed: {msg}"
+            
+        report = [
+            f"📍 **BIGWILLIAM IP Geolocation Details** 📍",
+            f"Query Target: `{loc_res.get('query')}`",
+            f"Organization / ISP: **{loc_res.get('isp')}** (AS: `{loc_res.get('as')}`)",
+            f"Location: **{loc_res.get('city')}, {loc_res.get('regionName')} ({loc_res.get('region')}), {loc_res.get('country')}** ({loc_res.get('countryCode')})",
+            f"Zip Code: `{loc_res.get('zip')}`",
+            f"Coordinates: Latitude: `{loc_res.get('lat')}`, Longitude: `{loc_res.get('lon')}`",
+            f"Timezone: `{loc_res.get('timezone')}`",
+            f"\nGeotargeting complete. Powered by **{selected_model}** telemetry."
+        ]
+        return "\n".join(report)
+
+    # 9. DNS Lookup Check
+    if any(k in user_msg_lower for k in ["dns lookup", "nslookup", "dns record", "resolve dns"]):
+        domain = ""
+        record_type = "A"
+        for r_t in ["MX", "TXT", "CNAME", "NS", "AAAA", "A"]:
+            if r_t in user_msg.upper():
+                record_type = r_t
+                break
+                
+        words = user_msg.split()
+        for w in words:
+            w_clean = w.strip(".,;:?!'\"()[]{}")
+            if "." in w_clean and not w_clean.startswith("http") and not w_clean.endswith("."):
+                domain = w_clean
+                break
+        if not domain:
+            domain = "google.com"
+            
+        dns_res = json.loads(tool_dns_lookup({"domain": domain, "type": record_type}))
+        if "error" in dns_res:
+            return f"❌ DNS lookup failed: {dns_res['error']}"
+            
+        report = [
+            f"🌐 **BIGWILLIAM Secure DNS Record Query** 🌐",
+            f"Target Domain: `{dns_res['domain']}`",
+            f"Query Record Class: **{dns_res['type']}**\n",
+            "| Resolved Name | TTL | Record Data |",
+            "|---------------|-----|-------------|"
+        ]
+        if not dns_res["answers"]:
+            report.append(f"| `{domain}` | N/A | No active **{record_type}** records found. |")
+        else:
+            for ans in dns_res["answers"]:
+                report.append(f"| `{ans['name']}` | {ans['TTL']} | `{ans['data']}` |")
+                
+        report.append(f"\nResolution successful. Executed via **{selected_model}** network subsystem.")
+        return "\n".join(report)
+
+    # 10. HTTP Headers & Security Analyzer Check
+    if any(k in user_msg_lower for k in ["analyze headers", "security headers", "scan website", "http headers", "headers scan"]):
+        url = ""
+        words = user_msg.split()
+        for w in words:
+            w_clean = w.strip(".,;:?!'\"()[]{}")
+            if "." in w_clean and not w_clean.endswith("."):
+                url = w_clean
+                break
+        if not url:
+            url = "example.com"
+            
+        hdr_res = json.loads(tool_headers_analyzer({"url": url}))
+        if "error" in hdr_res:
+            return f"❌ Web headers analysis failed: {hdr_res['error']}"
+            
+        score = hdr_res["security_score"]
+        score_emoji = "🛡️" if score >= 80 else ("⚠️" if score >= 50 else "🚨")
+        
+        report = [
+            f"🛡️ **BIGWILLIAM Security Headers Audit Report** 🛡️",
+            f"Target URL: `{hdr_res['url']}`",
+            f"Web Server: `{hdr_res['server_signature']}`",
+            f"Powered By: `{hdr_res['x_powered_by'] or 'Protected / Not Exposed'}`",
+            f"Overall Security Grade: {score_emoji} **{score}/100**\n",
+            "### Detailed Header Checklist:",
+            "| Security Header | Status | Description |",
+            "|-----------------|--------|-------------|"
+        ]
+        
+        for hdr, details in hdr_res["headers_analysis"].items():
+            status_str = f"🟢 PRESENT (`{details['value'][:30]}...`)" if details["status"] == "PRESENT" else "🔴 MISSING / VULNERABLE"
+            report.append(f"| **{hdr}** | {status_str} | {details['description']} |")
+            
+        report.append(f"\nAudit completed. Recommended Action: Add missing HTTP security headers to improve rating.")
+        return "\n".join(report)
+
+    # 11. WHOIS / Registrar Query Check
+    if any(k in user_msg_lower for k in ["whois", "domain owner", "registrar info", "whois lookup"]):
+        domain = ""
+        words = user_msg.split()
+        for w in words:
+            w_clean = w.strip(".,;:?!'\"()[]{}")
+            if "." in w_clean and not w_clean.startswith("http") and not w_clean.endswith("."):
+                domain = w_clean
+                break
+        if not domain:
+            domain = "wikipedia.org"
+            
+        whois_res = json.loads(tool_whois_lookup({"domain": domain}))
+        if "error" in whois_res:
+            return f"❌ WHOIS query failed: {whois_res['error']}"
+            
+        report = [
+            f"📋 **BIGWILLIAM WHOIS Registry Scan** 📋",
+            f"Target Domain: `{whois_res['domain']}`",
+            f"Registrar: **{whois_res['registrar']}**",
+            f"Created/Registered On: `{whois_res['registration_date']}`",
+            f"Registry Expiration: `{whois_res['expiration_date']}`",
+            f"Last Updated: `{whois_res['last_changed_date']}`\n",
+            "### Domain Status Flags:"
+        ]
+        if not whois_res["status"]:
+            report.append("- Active / OK")
+        else:
+            for stat in whois_res["status"]:
+                report.append(f"- `{stat}`")
+                
+        report.append(f"\nQuery complete. Information retrieved from public RDAP directory via **{selected_model}** module.")
+        return "\n".join(report)
 
     # Conversational messages: SEND TO LIVE FREE LLM7.IO OPENAI-COMPATIBLE API!
     try:
