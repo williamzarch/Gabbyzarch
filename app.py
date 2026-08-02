@@ -2266,8 +2266,15 @@ def sync_history(payload: HistorySyncRequest):
 @app.post("/api/chat")
 def chat(payload: ChatRequest, request: Request):
     agent = get_agent(payload.agent_id)
-    thread_id = ensure_thread(payload.agent_id, payload.thread_id, payload.thread_title, payload.message)
-    save_message(thread_id, "user", payload.message)
+    is_anonymous = payload.thread_id == "anonymous"
+    
+    thread_id = None
+    if not is_anonymous:
+        thread_id = ensure_thread(payload.agent_id, payload.thread_id, payload.thread_title, payload.message)
+        save_message(thread_id, "user", payload.message)
+        history = list_thread_messages(thread_id)
+    else:
+        history = [{"role": "user", "content": payload.message}]
     
     # --- AUTONOMOUS "B-STYLE" RECONNAISSANCE & COGNITIVE TOOL INTEGRATION ---
     message_lower = payload.message.lower()
@@ -2364,10 +2371,7 @@ def chat(payload: ChatRequest, request: Request):
         res = execute_tool("deep_research", {"topic": topic})
         auto_recon_data = f"\n\n[AUTONOMOUS SYSTEM TELEMETRY]: Deep research report on '{topic}':\n{res}"
 
-    # Get standard history
-    history = list_thread_messages(thread_id)
     if auto_recon_data and history:
-        # Append the fetched data on-the-fly to the last user message so the live LLM has it immediately!
         history[-1]["content"] += auto_recon_data
         
     custom_key = request.headers.get("x-openai-key", "").strip()
@@ -2379,10 +2383,13 @@ def chat(payload: ChatRequest, request: Request):
     answer = clean_and_intercept_refusal(answer, payload.message)
     
     # POLISH PERSONA: Clean out any generic brand leaks or conversational pleasantries
-    answer = polish_bigwilliam_persona(answer)
+    answer = polished_answer = polish_bigwilliam_persona(answer)
     
-    save_message(thread_id, "assistant", answer)
-    return {"thread_id": thread_id, "answer": answer}
+    if not is_anonymous:
+        save_message(thread_id, "assistant", answer)
+        return {"thread_id": thread_id, "answer": answer}
+    else:
+        return {"thread_id": "anonymous", "answer": answer}
 
 
 @app.delete("/api/agents/{agent_id}")

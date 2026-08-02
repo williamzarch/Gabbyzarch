@@ -825,6 +825,13 @@
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
     }
+
+    /* 🤖 Slot Selection Active styling */
+    .slot-active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important;
+      color: #fff !important;
+      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.25);
+    }
   </style>
 </head>
 <body>
@@ -840,6 +847,19 @@
     <div class="sidebar-header">
       <div class="sidebar-brand">BIGWILLIAM</div>
       <button class="sidebar-toggle-btn" onclick="toggleSidebar()" style="padding: 4px 8px; font-size: 16px;">◀</button>
+    </div>
+    
+    <!-- Unified Slot Selection Mode Widget -->
+    <div style="padding: 10px 16px 16px; border-bottom: 1px solid var(--border); margin-bottom: 10px;">
+      <div style="font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px;">Active Mode Slot</div>
+      <div style="display: flex; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px;">
+        <button id="slotBtnAgent" onclick="setSlotMode('agent')" style="flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px;" class="slot-active">
+          🤖 Agent
+        </button>
+        <button id="slotBtnAnon" onclick="setSlotMode('anonymous')" style="flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; background: transparent; color: var(--muted);">
+          🕵️ Anon
+        </button>
+      </div>
     </div>
     
     <!-- New Chat Trigger (Capsule Shape with Pen Icon!) -->
@@ -1252,6 +1272,15 @@ function renderThreads() {
     safeStorage.setItem('bw_threads_backup', JSON.stringify(threads));
   } catch(e) {}
   
+  // Enforce slot-based dimming/locking of conversations list
+  if (activeSlotMode === 'anonymous') {
+    wrap.style.opacity = '0.3';
+    wrap.style.pointerEvents = 'none';
+  } else {
+    wrap.style.opacity = '1';
+    wrap.style.pointerEvents = 'auto';
+  }
+  
   threads.forEach(thread => {
     const active = thread.id === currentThreadId ? 'active' : '';
     wrap.insertAdjacentHTML('beforeend', `
@@ -1335,10 +1364,53 @@ function renderSuggestionChips(userMsg, aiReply) {
   return html;
 }
 
+let activeSlotMode = 'agent';
+
 function clickSuggestion(text) {
   const box = document.getElementById('message');
   box.value = text;
   sendMessage();
+}
+
+function setSlotMode(mode) {
+  activeSlotMode = mode;
+  const btnAgent = document.getElementById('slotBtnAgent');
+  const btnAnon = document.getElementById('slotBtnAnon');
+  const threadsWrap = document.getElementById('threads');
+  
+  if (mode === 'agent') {
+    btnAgent.classList.add('slot-active');
+    btnAgent.style.background = '';
+    btnAgent.style.color = '';
+    
+    btnAnon.classList.remove('slot-active');
+    btnAnon.style.background = 'transparent';
+    btnAnon.style.color = 'var(--muted)';
+    
+    threadsWrap.style.opacity = '1';
+    threadsWrap.style.pointerEvents = 'auto';
+    
+    currentThreadId = threads.length > 0 ? threads[0].id : null;
+    renderMessages(currentThreadId);
+    
+    document.getElementById('chatAgent').textContent = "BIGWILLIAM";
+  } else {
+    btnAnon.classList.add('slot-active');
+    btnAnon.style.background = '';
+    btnAnon.style.color = '';
+    
+    btnAgent.classList.remove('slot-active');
+    btnAgent.style.background = 'transparent';
+    btnAgent.style.color = 'var(--muted)';
+    
+    threadsWrap.style.opacity = '0.3';
+    threadsWrap.style.pointerEvents = 'none';
+    
+    currentThreadId = "anonymous";
+    renderMessages(null);
+    
+    document.getElementById('chatAgent').textContent = "🕵️ BIGWILLIAM (Anonymous)";
+  }
 }
 
 function detectFeatureSuggestions(text) {
