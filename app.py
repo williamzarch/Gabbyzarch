@@ -76,18 +76,52 @@ def is_api_key_configured() -> bool:
         return False
     return True
 
-# Optional access key protection for single-user environment security
+# Optional access key protection for single-user environment security with integrated rate-limiting
+# to prevent automated brute-forcing or abuse of API endpoints.
+import time
+from collections import defaultdict
+
+# Simple, thread-safe, in-memory rate limiter (Leaky Bucket simulation)
+class RateLimiter:
+    def __init__(self, requests_limit: int, window_seconds: float):
+        self.limit = requests_limit
+        self.window = window_seconds
+        self.requests = defaultdict(list)
+
+    def is_allowed(self, client_id: str) -> bool:
+        now = time.time()
+        # Filter out requests older than the rolling window
+        self.requests[client_id] = [t for t in self.requests[client_id] if now - t < self.window]
+        if len(self.requests[client_id]) < self.limit:
+            self.requests[client_id].append(now)
+            return True
+        return False
+
+# Limit to 30 API requests per minute per IP to mitigate denial-of-service or brute force attacks
+api_limiter = RateLimiter(requests_limit=30, window_seconds=60.0)
+
 @app.middleware("http")
 async def access_key_middleware(request: Request, call_next):
     path = request.url.path
-    if path.startswith("/api/") and path not in ["/api/health", "/api/config"]:
-        if settings.access_key:
-            header_key = request.headers.get("x-access-key", "")
-            if header_key != settings.access_key:
-                return JSONResponse(
-                    status_code=401,
-                    content={"detail": "Unauthorized: Invalid or missing x-access-key header"}
-                )
+    if path.startswith("/api/"):
+        # Retrieve client IP safely
+        client_ip = request.client.host if request.client else "unknown"
+        if not api_limiter.is_allowed(client_ip):
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Too Many Requests: Rate limit exceeded (Max 30 requests per minute). Please wait."}
+            )
+            
+        if path not in ["/api/health", "/api/config"]:
+            if settings.access_key:
+                header_key = request.headers.get("x-access-key", "")
+                if header_key != settings.access_key:
+                    # Delay response slightly on unauthorized attempts to mitigate brute-forcing speed
+                    time.sleep(1.0)
+                    return JSONResponse(
+                        status_code=401,
+                        content={"detail": "Unauthorized: Invalid or missing x-access-key header"}
+                    )
     return await call_next(request)
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
