@@ -1,0 +1,7 @@
+cd Gabbyzarch
+rm -rf app.py static Dockerfile requirements.txt .env.example
+# unzip agentforge.zip somewhere, then copy its contents in:
+cp -r /path/to/agentforge/* /path/to/agentforge/.gitignore .
+git add -A
+git commit -m "Rebuild: remove safety-bypass persona, leaked key, SSRF holes; new UI"
+git push
